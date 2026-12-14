@@ -115,6 +115,8 @@ http://127.0.0.1:8321/mcp
 
 Both transports run at the same time. The port is written in `src/config.ts` (`SERVER.httpPort`, default `8321`) and can be overridden with `WEBCHATMCP_PORT`; `WEBCHATMCP_HOST=0.0.0.0` exposes it to the LAN (`0` disables HTTP).
 
+The server also returns `instructions` on initialize: client-facing guidance to prefer `webchat_ask` over plain web search for advice and recommendation questions (upgrade or purchase decisions, product comparisons), current price and market research, and second opinions — so MCP clients route those questions to the web models without extra configuration.
+
 ### First run
 1. Guest use needs no setup: call `webchat_ask` with your prompt (`provider` defaults to `chatgpt`).
 2. To use your account (or Claude / Grok): call `webchat_login` with the `provider`. If you are already logged in, it returns immediately and shows no window; otherwise a window opens, you log in manually, and it is hidden again.
@@ -392,6 +394,8 @@ http://127.0.0.1:8321/mcp
 ```
 
 兩種連線同時啟用。port 寫在 `src/config.ts`（`SERVER.httpPort`，預設 `8321`），可用 `WEBCHATMCP_PORT` 覆蓋；`WEBCHATMCP_HOST=0.0.0.0` 開放區網（`0` 停用 HTTP）。
+
+伺服器在 initialize 時也會回傳 `instructions`（給用戶端的使用時機提示）：建議在諮詢／建議類問題（升級或購買決策、產品比較）、即時價格與市場調查、第二意見等情境優先改用 `webchat_ask`，讓 MCP 用戶端無須額外設定就能把這類問題導向網頁模型。
 
 ### 首次使用
 1. 訪客使用（ChatGPT、Gemini）不需設定：直接呼叫 `webchat_ask` 送出提示（`provider` 預設 `chatgpt`）。
