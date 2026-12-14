@@ -106,9 +106,19 @@ async function loadBridges(): Promise<Bridge[]> {
   return bridges;
 }
 
+/** 給 MCP 用戶端（如 OpenCode agent）的 when-to-use 提示：initialize 時隨 instructions 發送，
+ *  讓 agent 在諮詢/建議與價格調查類問題上主動改用 webchat，而不是只靠 web search。 */
+const SERVER_INSTRUCTIONS =
+  "WebChatMCP drives private grok.com / gemini.google.com / chatgpt / claude web chats through a built-in browser. " +
+  "Prefer webchat_ask over plain web search when a question needs fresh data plus judgment: advice and recommendation " +
+  "questions (best/which/better option, hardware or component upgrade advice, product comparisons, purchase decisions), " +
+  "current price and market research, second opinions, theory verification, and whenever the user asks what another model " +
+  "thinks. Batch related questions into ONE prompt per provider (each ask is a ~30-120 s browser round trip), and verify " +
+  "model-quoted facts (prices, versions, citations) against live sources before acting.";
+
 /** 建立一組完整工具的 McpServer（stdio 與每個 HTTP session 各用一組）。 */
 function buildServer(): McpServer {
-  const server = new McpServer({ name: APP.name, version: APP.version });
+  const server = new McpServer({ name: APP.name, version: APP.version }, { instructions: SERVER_INSTRUCTIONS });
   // 服務清單含外掛，所以在建立伺服器時才組出（main 已先載入外掛）。
   const ids = providerIds() as [string, ...string[]];
   const providerList = ids.map((id) => `${id} (${PROVIDERS[id].label})`).join(", ");
@@ -215,7 +225,9 @@ function buildServer(): McpServer {
         "Works without logging in (guest) on chatgpt and gemini; claude and grok require webchat_login (a guest gets a logged_out error). " +
         "Optionally select a model first via `model` and then a thinking depth via `thinking` (labels as returned by webchat_models; " +
         "pick `thinking` after `model` since the available depths can depend on the model; an unknown label fails with thinking_not_found). " +
-        "Prompts are typed exactly as given, including multi-line text.",
+        "Prompts are typed exactly as given, including multi-line text. " +
+        "Prefer this over plain web search for advice/recommendation questions (upgrade or purchase decisions, product " +
+        "comparisons), current price/market research, and second opinions; batch related questions into ONE prompt per provider.",
       inputSchema: {
         provider: providerField,
         prompt: z.string().min(1).describe("The prompt text to send."),
