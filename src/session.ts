@@ -654,9 +654,11 @@ export class WebChatSession {
 
   /**
    * 把本機檔案附到目前聊天（webchat_ask 的 files 參數）：模擬真實 UI 操作——點「＋」按鈕、
-   * 在彈出的選單裡點「Upload files」，由 Playwright 接手系統檔案選擇器放入檔案；附件 chip
-   * 全部出現才算完成。圖片／影片改直接放進圖片 input（選單流程會靜默丟棄它們）。
-   * 只有 config 裡定義了 selectors.upload 的服務支援（目前只有 Gemini）。
+   * 在彈出的選單裡點上傳選單項，由 Playwright 接手系統檔案選擇器放入檔案；附件 chip
+   * 全部出現才算完成。另有獨立圖片 input 的服務（Gemini）圖片／影片改直接放進該 input
+   * （其選單流程會靜默丟棄它們）；沒有獨立 input 的服務（Grok）input 無 accept 限制，
+   * 圖片／影片與文件同一條選單流程。只有 config 裡定義了 selectors.upload 的服務支援
+   * （目前 Gemini 與 Grok）。
    */
   private async attachFiles(page: Page, provider: ProviderId, files: string[], signal?: AbortSignal): Promise<void> {
     throwIfAborted(signal);
@@ -679,10 +681,13 @@ export class WebChatSession {
     }
     const docs = resolved.filter((f) => !f.media).map((f) => f.path);
     const media = resolved.filter((f) => f.media).map((f) => f.path);
+    // 沒有獨立圖片 input（Grok）時圖片／影片與文件同一條選單流程放進檔案選擇器；
+    // 有獨立 input（Gemini）時圖片／影片直接放進該 input。
+    const chooserFiles = upload.mediaInput ? docs : docs.concat(media);
     const deadline = Date.now() + TIMEOUTS.uploadMs;
 
-    if (docs.length > 0) {
-      // 先掛 filechooser 事件再點選單項：點「Upload files」會觸發系統檔案選擇器。
+    if (chooserFiles.length > 0) {
+      // 先掛 filechooser 事件再點選單項：點上傳選單項會觸發系統檔案選擇器。
       let settleChooser: ((chooser: FileChooser) => void) | null = null;
       const chooserPromise = new Promise<FileChooser>((res) => {
         settleChooser = res;
@@ -706,12 +711,12 @@ export class WebChatSession {
           signal,
         );
         if (!(await abortable(item.isVisible().catch(() => false), signal))) {
-          throw new WebChatError(`找不到 ${config.label} 的「Upload files」選單項（UI 變動徵兆）。`, "upload_failed");
+          throw new WebChatError(`找不到 ${config.label} 的上傳選單項（UI 變動徵兆）。`, "upload_failed");
         }
         throwIfAborted(signal);
         await item.click({ timeout: 5_000 });
         const chooser = await abortable(chooserPromise, signal);
-        await chooser.setFiles(docs);
+        await chooser.setFiles(chooserFiles);
         // 選單可能還開著：收起它，別擋住輸入框。
         await page.keyboard.press("Escape").catch(() => {});
       } finally {
@@ -719,14 +724,11 @@ export class WebChatSession {
       }
     }
 
-    if (media.length > 0) {
-      if (!upload.mediaInput) {
-        throw new WebChatError(`${config.label} 不支援上傳圖片／影片檔案。`, "upload_unsupported");
-      }
+    if (media.length > 0 && upload.mediaInput) {
       await page.locator(upload.mediaInput).first().setInputFiles(media);
     }
 
-    // 等附件 chip 全部出現（文件與圖片是不同標籤）。
+    // 等附件 chip 全部出現才繼續。
     const attached = page.locator(upload.attached);
     while (Date.now() < deadline) {
       throwIfAborted(signal);
@@ -745,7 +747,7 @@ export class WebChatSession {
   /**
    * 在全新的無痕（臨時）聊天送出提示，等待回覆完成後回傳文字。
    * options.model 指定時，先在模型選單切換模型再送出；options.thinking 指定時，接著設定思考深度。
-   * options.files 指定時，先以真實上傳流程把本機檔案附到聊天（目前只有 Gemini 支援）。
+   * options.files 指定時，先以真實上傳流程把本機檔案附到聊天（目前 Gemini 與 Grok 支援）。
    * options.onSent 在提示確定送出後同步呼叫一次（排程器藉此在等待回覆時並行預載下一頁）。
    */
   async ask(

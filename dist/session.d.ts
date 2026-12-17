@@ -135,15 +135,17 @@ export declare class WebChatSession {
     private enterPrivate;
     /**
      * 把本機檔案附到目前聊天（webchat_ask 的 files 參數）：模擬真實 UI 操作——點「＋」按鈕、
-     * 在彈出的選單裡點「Upload files」，由 Playwright 接手系統檔案選擇器放入檔案；附件 chip
-     * 全部出現才算完成。圖片／影片改直接放進圖片 input（選單流程會靜默丟棄它們）。
-     * 只有 config 裡定義了 selectors.upload 的服務支援（目前只有 Gemini）。
+     * 在彈出的選單裡點上傳選單項，由 Playwright 接手系統檔案選擇器放入檔案；附件 chip
+     * 全部出現才算完成。另有獨立圖片 input 的服務（Gemini）圖片／影片改直接放進該 input
+     * （其選單流程會靜默丟棄它們）；沒有獨立 input 的服務（Grok）input 無 accept 限制，
+     * 圖片／影片與文件同一條選單流程。只有 config 裡定義了 selectors.upload 的服務支援
+     * （目前 Gemini 與 Grok）。
      */
     private attachFiles;
     /**
      * 在全新的無痕（臨時）聊天送出提示，等待回覆完成後回傳文字。
      * options.model 指定時，先在模型選單切換模型再送出；options.thinking 指定時，接著設定思考深度。
-     * options.files 指定時，先以真實上傳流程把本機檔案附到聊天（目前只有 Gemini 支援）。
+     * options.files 指定時，先以真實上傳流程把本機檔案附到聊天（目前 Gemini 與 Grok 支援）。
      * options.onSent 在提示確定送出後同步呼叫一次（排程器藉此在等待回覆時並行預載下一頁）。
      */
     ask(provider: ProviderId, prompt: string, options?: {

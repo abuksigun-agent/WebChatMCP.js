@@ -101,6 +101,7 @@
 | `PROVIDERS.grok.selectors.dismiss` | （無） |
 | `PROVIDERS.grok.selectors.blocking` | `div[role="dialog"]:has-text("年齡"), div[role="dialog"]:has-text("your age" i), div[role="dialog"]:has-text("birth year" i)` |
 | `PROVIDERS.grok.selectors.menuItems` | `[role="menuitemcheckbox"]` |
+| `PROVIDERS.grok.selectors.upload` | `trigger`＝`button[data-testid="attach-button"]`、`menuItem`＝`[role="menuitem"]:text-is("Upload a file")`、`attached`＝`[data-attachment][data-state="ready"]` |
 | `PROVIDERS.grok.privateIndicators` | `私密模式`、`Private mode`、`Private chat`、`此聊天將不會顯示在您的歷史記錄中`、`This chat won't appear in your history` |
 | `PROVIDERS.grok.loggedOutIndicators` | （無） |
 

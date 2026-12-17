@@ -94,7 +94,7 @@ npm start                       # 以 stdio 啟動 MCP Server
 |---|---|---|
 | `webchat_login` | `provider?`、`timeout_seconds?`（10–900，預設 180） | JSON：`provider / loggedIn / alreadyLoggedIn / elapsedMs / profileDir / currentUrl / guidance`；先無頭查詢，已登入不顯示視窗 |
 | `webchat_logout` | `provider?` | JSON：`provider / loggedOut / loggedIn / clearedDomains / guidance`；不顯示視窗 |
-| `webchat_ask` | `provider?`、`prompt`（必填）、`model?`、`thinking?`、`files?`、`timeout_seconds?`（10–600，預設 120） | 回覆純文字；`completed=false` 時加前綴提示；以訪客送出或 `temporaryChat≠true` 時加尾註；`thinking` 取自 `webchat_models` 的 `thinking[].label`，在選完 `model` 之後才套用；`files` 是本機檔案路徑（送出前經過服務的上傳介面上傳，目前僅 Gemini：文件走「＋」→「Upload files」選單、圖片／影片走 `selectors.upload.mediaInput`） |
+| `webchat_ask` | `provider?`、`prompt`（必填）、`model?`、`thinking?`、`files?`、`timeout_seconds?`（10–600，預設 120） | 回覆純文字；`completed=false` 時加前綴提示；以訪客送出或 `temporaryChat≠true` 時加尾註；`thinking` 取自 `webchat_models` 的 `thinking[].label`，在選完 `model` 之後才套用；`files` 是本機檔案路徑（送出前經過服務的上傳介面上傳，目前僅 Gemini 與 Grok：皆走其＋／attachment 選單；Gemini 的圖片／影片走 `selectors.upload.mediaInput`，Grok 的圖片／影片與文件同一條選單流程） |
 | `webchat_models` | `provider?` | JSON：`provider / count / models[] / thinkingCount / thinking[]`（每項 `label / current`；依帳號等級即時擷取；`thinking` 為思考深度，無此設定的服務為空） |
 | `webchat_status` | `provider?` | JSON：`browserRunning / provider / loggedIn / temporaryChat / profileDir / currentUrl / chatUrl / privateChatUrl / guestAllowed / channel / http` |
 | `webchat_close` | — | JSON：`closed / profileDir` |
@@ -121,7 +121,7 @@ npm start                       # 以 stdio 啟動 MCP Server
 | `model_not_found` | `model` 指定的模型不在選單清單內；先 `webchat_models` 查看 |
 | `thinking_not_found` | `thinking` 指定的思考深度不在 `webchat_models` 的 `thinking` 清單內，或該服務沒有思考設定（如 Grok） |
 | `upload_failed` | 檔案上傳失敗：檔案不存在或不是檔案、找不到上傳按鈕／選單項（UI 變動徵兆），或上傳後附件 chip 未全部出現（服務可能拒絕了部分檔案格式） |
-| `upload_unsupported` | 該服務未實作上傳（`selectors.upload` 未定義），或不支援該類檔案（如無 `mediaInput` 時的圖片／影片） |
+| `upload_unsupported` | 該服務未實作上傳（`selectors.upload` 未定義） |
 | `timeout` | 一般逾時 |
 
 錯誤一律以 JSON 包裝回工具結果（`isError: true`），不得讓例外打進 stdout 破壞 JSON-RPC。

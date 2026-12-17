@@ -731,6 +731,44 @@ try {
     }
   });
 
+  await test("Grok 檔案上傳：文件與圖片同一條＋→Upload a file→檔案選擇器流程，data-attachment chip 齊全才送出", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "webchatmcp-upload-grok-"));
+    const docPath = join(dir, "notes.txt");
+    const imgPath = join(dir, "photo.png");
+    await writeFile(docPath, "file content\n");
+    await writeFile(imgPath, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+    const handler = (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<title>Grok</title>
+          <div contenteditable="true" role="textbox"></div>
+          <button data-testid="attach-button" onclick="document.getElementById('menu').hidden=false">＋</button>
+          <div id="menu" hidden role="menu">
+            <div role="menuitem" onclick="document.getElementById('docInput').click()">Upload a file</div>
+          </div>
+          <input id="docInput" type="file" multiple hidden
+            onchange="for (const f of this.files) { window.__uploads.push(f.name); const c = document.createElement('div'); c.setAttribute('data-attachment', ''); c.setAttribute('data-state', 'ready'); c.textContent = f.name; document.body.append(c); }">
+          <button data-testid="chat-submit" onclick="
+            const r = document.createElement('div');
+            r.setAttribute('data-testid', 'assistant-message');
+            r.textContent = 'Answer with ' + document.querySelectorAll('[data-attachment][data-state=&quot;ready&quot;]').length + ' attachments';
+            document.body.append(r);
+            document.getElementById('menu').hidden = true;
+          ">Send</button>
+          <script>window.__uploads = [];</script>`,
+      });
+    await context.route("https://grok.com/**", handler);
+    try {
+      const result = await session.ask("grok", "what do you see?", { files: [docPath, imgPath], timeoutMs: 15000 });
+      assert.ok(result.answer.startsWith("Answer with 2 attachments"), result.answer);
+      const uploads = await session.requirePage("grok").evaluate(() => window.__uploads);
+      assert.deepEqual(uploads, ["notes.txt", "photo.png"]);
+    } finally {
+      await context.unroute("https://grok.com/**", handler);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   await test("未實作上傳的服務（ChatGPT）帶 files 回 upload_unsupported", async () => {
     html = `<title>ChatGPT</title>${alternateComposer}`;
     await assert.rejects(

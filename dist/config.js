@@ -134,6 +134,13 @@ export const PROVIDERS = {
             blocking: 'div[role="dialog"]:has-text("年齡"), div[role="dialog"]:has-text("your age" i), div[role="dialog"]:has-text("birth year" i)',
             /** 新版 Grok UI 的模式選單項是 menuitemcheckbox（Auto/Fast/Expert/Build/Heavy），非 menuitemradio */
             menuItems: '[role="menuitemcheckbox"]',
+            /** 實測（2026-12）：「＋」鈕是 data-testid="attach-button"，選單項是 role=menuitem 的「Upload a file」；
+             *  其檔案 input 沒有 accept 限制（multiple），圖片／影片與文件同一條選單流程；附件 chip 是 data-attachment 且 data-state="ready" */
+            upload: {
+                trigger: 'button[data-testid="attach-button"]',
+                menuItem: '[role="menuitem"]:text-is("Upload a file")',
+                attached: '[data-attachment][data-state="ready"]',
+            },
         },
         privateIndicators: ["私密模式", "Private mode", "Private chat", "此聊天將不會顯示在您的歷史記錄中", "This chat won't appear in your history"],
         loggedOutIndicators: [],
