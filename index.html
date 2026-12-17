@@ -155,6 +155,10 @@
         <h3>明確錯誤碼</h3>
         <p><code>logged_out</code>、<code>composer_not_found</code>、<code>no_response</code>……失敗原因一目了然。</p>
       </div>
+      <div class="card">
+        <h3>附上本機檔案</h3>
+        <p><code>webchat_ask</code> 的 <code>files</code> 可附上本機檔案，在送出提示前經過服務的真實上傳介面上傳；目前僅支援 Gemini（文件走「＋」→「Upload files」選單，圖片／影片走其圖片 input）。</p>
+      </div>
     </div>
   </section>
 
@@ -163,7 +167,7 @@
     <div class="flow">
       <div class="step"><div class="num">1</div><p><strong>webchat_login</strong>　先無頭查詢登入狀態；需要時才開視窗讓使用者人工登入（ChatGPT、Gemini 也可免登入）。</p></div>
       <div class="step"><div class="num">2</div><p><strong>登入持久化</strong>　登入狀態存於本機 profile，重啟不失效；<code>webchat_logout</code> 可隨時登出。</p></div>
-      <div class="step"><div class="num">3</div><p><strong>webchat_ask</strong>　提示送進全新的無痕聊天，擷取回覆文字回傳；<code>provider</code> 選 ChatGPT／Claude／Grok／Gemini。</p></div>
+      <div class="step"><div class="num">3</div><p><strong>webchat_ask</strong>　提示送進全新的無痕聊天（可用 <code>files</code> 附上本機檔案），擷取回覆文字回傳；<code>provider</code> 選 ChatGPT／Claude／Grok／Gemini。</p></div>
     </div>
     <p style="margin-top:16px; color:var(--muted)">每次 <code>webchat_ask</code> 都開啟全新聊天，並嘗試進入服務的無痕模式：</p>
     <table>
@@ -335,7 +339,7 @@ powershell -ExecutionPolicy Bypass -File plugins\hermes\uninstall.ps1      # -Pu
       <tr><th>工具</th><th>輸入</th><th>輸出</th></tr>
       <tr><td><code>webchat_login</code></td><td><code>provider?</code>、<code>timeout_seconds?</code></td><td>登入狀態 JSON（含 <code>alreadyLoggedIn</code>）</td></tr>
       <tr><td><code>webchat_logout</code></td><td><code>provider?</code></td><td>JSON：清除的網域與登出後的登入狀態</td></tr>
-      <tr><td><code>webchat_ask</code></td><td><code>provider?</code>、<code>prompt</code>、<code>model?</code>、<code>thinking?</code>、<code>timeout_seconds?</code></td><td>回覆文字（以訪客送出或無法確認無痕時附註記）</td></tr>
+      <tr><td><code>webchat_ask</code></td><td><code>provider?</code>、<code>prompt</code>、<code>model?</code>、<code>thinking?</code>、<code>files?</code>、<code>timeout_seconds?</code></td><td>回覆文字（以訪客送出或無法確認無痕時附註記）</td></tr>
       <tr><td><code>webchat_models</code></td><td><code>provider?</code></td><td>JSON：<code>models</code> 與 <code>thinking</code> 清單（<code>label</code>、<code>current</code>）</td></tr>
       <tr><td><code>webchat_status</code></td><td><code>provider?</code></td><td>瀏覽器／登入／無痕狀態 JSON，另含 <code>cdp.enabled</code>／<code>cdp.endpoint</code></td></tr>
       <tr><td><code>webchat_close</code></td><td>—</td><td>關閉內建瀏覽器（登入狀態保留）</td></tr>

@@ -45,7 +45,15 @@ ${table([
   [`PROVIDERS.${id}.moreModelsMenuItem`, p.moreModelsMenuItem === null ? "（無）" : code(p.moreModelsMenuItem)],
   ...Object.entries(p.selectors).map(([k, v]) => [
     `PROVIDERS.${id}.selectors.${k}`,
-    v === null ? "（無）" : Array.isArray(v) ? list(v) : code(v),
+    v === null
+      ? "（無）"
+      : Array.isArray(v)
+        ? list(v)
+        : typeof v === "object"
+          ? Object.entries(v)
+              .map(([ik, iv]) => `${code(ik)}＝${iv === null || iv === undefined ? "（無）" : code(iv)}`)
+              .join("、")
+          : code(v),
   ]),
   [`PROVIDERS.${id}.privateIndicators`, list(p.privateIndicators)],
   [`PROVIDERS.${id}.loggedOutIndicators`, list(p.loggedOutIndicators)],
@@ -127,6 +135,8 @@ ${table([
   ["TIMEOUTS.postNavigationMs", `${code(TIMEOUTS.postNavigationMs)}（上限；composer 或登入鈕先出現就立刻繼續）`],
   ["TIMEOUTS.waitSliceMs", `${code(TIMEOUTS.waitSliceMs)}（事件式等待的單段上限；段與段之間檢查取消、對話框與登入牆）`],
   ["TIMEOUTS.guestWallMs", `${code(TIMEOUTS.guestWallMs)}（必須登入的服務以訪客送出後，這段時間仍無回覆且仍未登入就提早回報 logged_out）`],
+  ["TIMEOUTS.uploadMs", `${code(TIMEOUTS.uploadMs)}（webchat_ask 的 files 參數：上傳流程的整體上限，含點「＋」→選單→檔案選擇器→附件 chip 全部出現）`],
+  ["TIMEOUTS.uploadMenuMs", `${code(TIMEOUTS.uploadMenuMs)}（點上傳觸發按鈕後，等待選單項出現的上限）`],
   ["TIMEOUTS.loginPollMs", code(TIMEOUTS.loginPollMs)],
 ])}
 

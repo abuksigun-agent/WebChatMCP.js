@@ -87,6 +87,7 @@ test("MCP handshake、tools/list 與 webchat_status（stdio）", async () => {
     const ask = list.result.tools.find((t) => t.name === "webchat_ask");
     assert.ok(ask.inputSchema.properties.prompt, "webchat_ask 需定義 prompt 參數");
     assert.ok(ask.inputSchema.properties.model, "webchat_ask 需定義 model 參數");
+    assert.ok(ask.inputSchema.properties.files, "webchat_ask 需定義 files 參數");
     assert.deepEqual(
       ask.inputSchema.properties.provider.enum,
       ["chatgpt", "claude", "grok", "gemini"],

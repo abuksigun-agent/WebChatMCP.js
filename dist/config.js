@@ -168,6 +168,14 @@ export const PROVIDERS = {
             ],
             blocking: null,
             menuItems: null,
+            /** 實測（2026-12）：「Upload files」選單項只收文件／數據／代碼檔，圖片會被靜默丟棄（沒有任何提示），
+             *  圖片／影片改走 accept="image/*,video/*" 的隱藏 input；附件 chip 文件是 gem-attachment、圖片是 gem-media-attachment */
+            upload: {
+                trigger: 'button[aria-label="Upload & tools"]',
+                menuItem: '.cdk-overlay-container gem-menu-item[aria-label^="Upload files"]',
+                attached: "gem-attachment, gem-media-attachment",
+                mediaInput: 'input[type="file"][accept*="image"]',
+            },
         },
         privateIndicators: [],
         loggedOutIndicators: [],
@@ -347,6 +355,10 @@ export const TIMEOUTS = {
     privatePollMs: 50,
     /** 取消已送出的提問時，盡力點擊停止鈕的上限 */
     cancelStopMs: 1_000,
+    /** 檔案上傳流程（點「＋」→選單→文件選擇器→等待附件 chip 全部出現）的整體上限 */
+    uploadMs: 30_000,
+    /** 點上傳觸發按鈕後，等待選單項出現的上限 */
+    uploadMenuMs: 3_000,
     /** 登入狀態輪詢間隔 */
     loginPollMs: 2_000,
     /** 提示送出後並行預先載入下一個無痕聊天頁的上限（超過就放棄，下一題照常現載） */

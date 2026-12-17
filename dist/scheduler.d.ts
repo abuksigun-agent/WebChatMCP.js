@@ -2,6 +2,7 @@ import type { AskResult } from "./session.js";
 interface AskOptions {
     model?: string;
     thinking?: string;
+    files?: string[];
     timeoutMs: number;
     signal?: AbortSignal;
 }

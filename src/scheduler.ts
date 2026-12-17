@@ -4,6 +4,7 @@ import type { AskResult } from "./session.js";
 interface AskOptions {
   model?: string;
   thinking?: string;
+  files?: string[];
   timeoutMs: number;
   signal?: AbortSignal;
 }
@@ -147,7 +148,7 @@ export function createScheduler(session: SchedulerSession, log: (message: string
         throwIfAborted(options.signal);
         log(
           `${provider}: ask completed in ${Math.round(result.elapsedMs / 1000)}s ` +
-            `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)})`,
+            `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)}${options.files?.length ? `, files=${options.files.length}` : ""})`,
         );
         const notes: string[] = [];
         if (result.loggedIn === false) notes.push("以訪客（未登入）身分送出");

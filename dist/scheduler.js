@@ -120,7 +120,7 @@ export function createScheduler(session, log) {
                 });
                 throwIfAborted(options.signal);
                 log(`${provider}: ask completed in ${Math.round(result.elapsedMs / 1000)}s ` +
-                    `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)})`);
+                    `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)}${options.files?.length ? `, files=${options.files.length}` : ""})`);
                 const notes = [];
                 if (result.loggedIn === false)
                     notes.push("以訪客（未登入）身分送出");

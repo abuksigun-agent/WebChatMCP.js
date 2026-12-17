@@ -13,11 +13,11 @@
  * 在可視瀏覽器中人工操作。
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { chromium, type BrowserContext, type JSHandle, type Page } from "playwright";
+import { chromium, type BrowserContext, type FileChooser, type JSHandle, type Page } from "playwright";
 import { APP, BROWSER, PROVIDERS, providerIds, TIMEOUTS, type ProviderId } from "./config.js";
 import { MenuError, readMenu, selectModelItem, selectThinkingItem, type MenuContents, type MenuEntry } from "./providers.js";
 
@@ -67,7 +67,9 @@ export class WebChatError extends Error {
       | "timeout"
       | "no_response"
       | "model_not_found"
-      | "thinking_not_found",
+      | "thinking_not_found"
+      | "upload_failed"
+      | "upload_unsupported",
   ) {
     super(message);
     this.name = "WebChatError";
@@ -102,6 +104,9 @@ function expandHome(p: string): string {
 /** Cloudflare 等驗證頁特徵（title 偵測） */
 const CHALLENGE_TITLE =
   /just a moment|attention required|checking your browser|verify you are human|請稍候|请稍候|お待ちください/i;
+
+/** 圖片／影片副檔名：Gemini 的「Upload files」選單會靜默丟棄它們，改直接放進圖片 input（selectors.upload.mediaInput） */
+const MEDIA_UPLOAD_PATTERN = /\.(png|jpe?g|gif|webp|bmp|heic|heif|avif|tiff?|mp4|mov|webm|avi|mkv|m4v)$/i;
 
 let cachedUserAgent: string | undefined;
 
@@ -648,14 +653,105 @@ export class WebChatSession {
   }
 
   /**
+   * 把本機檔案附到目前聊天（webchat_ask 的 files 參數）：模擬真實 UI 操作——點「＋」按鈕、
+   * 在彈出的選單裡點「Upload files」，由 Playwright 接手系統檔案選擇器放入檔案；附件 chip
+   * 全部出現才算完成。圖片／影片改直接放進圖片 input（選單流程會靜默丟棄它們）。
+   * 只有 config 裡定義了 selectors.upload 的服務支援（目前只有 Gemini）。
+   */
+  private async attachFiles(page: Page, provider: ProviderId, files: string[], signal?: AbortSignal): Promise<void> {
+    throwIfAborted(signal);
+    const config = PROVIDERS[provider];
+    const upload = config.selectors.upload;
+    if (!upload) {
+      throw new WebChatError(`${config.label} 目前不支援檔案上傳（webchat_ask 的 files 參數）。`, "upload_unsupported");
+    }
+    const resolved: { path: string; media: boolean }[] = [];
+    for (const file of files) {
+      const path = resolve(expandHome(file));
+      let stat;
+      try {
+        stat = statSync(path);
+      } catch {
+        throw new WebChatError(`找不到檔案：${file}`, "upload_failed");
+      }
+      if (!stat.isFile()) throw new WebChatError(`不是檔案：${file}`, "upload_failed");
+      resolved.push({ path, media: MEDIA_UPLOAD_PATTERN.test(path) });
+    }
+    const docs = resolved.filter((f) => !f.media).map((f) => f.path);
+    const media = resolved.filter((f) => f.media).map((f) => f.path);
+    const deadline = Date.now() + TIMEOUTS.uploadMs;
+
+    if (docs.length > 0) {
+      // 先掛 filechooser 事件再點選單項：點「Upload files」會觸發系統檔案選擇器。
+      let settleChooser: ((chooser: FileChooser) => void) | null = null;
+      const chooserPromise = new Promise<FileChooser>((res) => {
+        settleChooser = res;
+      });
+      const onChooser = (chooser: FileChooser) => settleChooser?.(chooser);
+      page.on("filechooser", onChooser);
+      try {
+        const trigger = page.locator(upload.trigger).filter({ visible: true }).first();
+        await abortable(
+          trigger.waitFor({ state: "visible", timeout: TIMEOUTS.uploadMenuMs }).catch(() => {}),
+          signal,
+        );
+        if (!(await abortable(trigger.isVisible().catch(() => false), signal))) {
+          throw new WebChatError(`找不到 ${config.label} 的上傳按鈕（UI 變動徵兆）。`, "upload_failed");
+        }
+        throwIfAborted(signal);
+        await trigger.click({ timeout: 5_000 });
+        const item = page.locator(upload.menuItem).filter({ visible: true }).first();
+        await abortable(
+          item.waitFor({ state: "visible", timeout: TIMEOUTS.uploadMenuMs }).catch(() => {}),
+          signal,
+        );
+        if (!(await abortable(item.isVisible().catch(() => false), signal))) {
+          throw new WebChatError(`找不到 ${config.label} 的「Upload files」選單項（UI 變動徵兆）。`, "upload_failed");
+        }
+        throwIfAborted(signal);
+        await item.click({ timeout: 5_000 });
+        const chooser = await abortable(chooserPromise, signal);
+        await chooser.setFiles(docs);
+        // 選單可能還開著：收起它，別擋住輸入框。
+        await page.keyboard.press("Escape").catch(() => {});
+      } finally {
+        page.off("filechooser", onChooser);
+      }
+    }
+
+    if (media.length > 0) {
+      if (!upload.mediaInput) {
+        throw new WebChatError(`${config.label} 不支援上傳圖片／影片檔案。`, "upload_unsupported");
+      }
+      await page.locator(upload.mediaInput).first().setInputFiles(media);
+    }
+
+    // 等附件 chip 全部出現（文件與圖片是不同標籤）。
+    const attached = page.locator(upload.attached);
+    while (Date.now() < deadline) {
+      throwIfAborted(signal);
+      if ((await abortable(attached.count().catch(() => 0), signal)) >= resolved.length) break;
+      await abortable(delay(Math.min(TIMEOUTS.stableIntervalMs, Math.max(1, deadline - Date.now())), undefined, { signal }), signal);
+    }
+    const count = await abortable(attached.count().catch(() => 0), signal);
+    if (count < resolved.length) {
+      throw new WebChatError(
+        `附件未全部就緒：期望 ${resolved.length} 個檔案，只出現 ${count} 個（${config.label} 可能拒絕了部分檔案格式）。`,
+        "upload_failed",
+      );
+    }
+  }
+
+  /**
    * 在全新的無痕（臨時）聊天送出提示，等待回覆完成後回傳文字。
    * options.model 指定時，先在模型選單切換模型再送出；options.thinking 指定時，接著設定思考深度。
+   * options.files 指定時，先以真實上傳流程把本機檔案附到聊天（目前只有 Gemini 支援）。
    * options.onSent 在提示確定送出後同步呼叫一次（排程器藉此在等待回覆時並行預載下一頁）。
    */
   async ask(
     provider: ProviderId,
     prompt: string,
-    options: { timeoutMs?: number; model?: string; thinking?: string; signal?: AbortSignal; onSent?: () => void } = {},
+    options: { timeoutMs?: number; model?: string; thinking?: string; files?: string[]; signal?: AbortSignal; onSent?: () => void } = {},
   ): Promise<AskResult> {
     const signal = options.signal;
     throwIfAborted(signal);
@@ -693,6 +789,12 @@ export class WebChatSession {
       }
       if (options.thinking && (warm?.thinking !== options.thinking || (options.model && warm?.model !== options.model))) {
         await this.selectThinking(provider, options.thinking, page);
+        throwIfAborted(signal);
+      }
+
+      // 附件先於提示文字：上傳流程會開選單與檔案選擇器，全部就緒後才輸入提示。
+      if (options.files && options.files.length > 0) {
+        await this.attachFiles(page, provider, options.files, signal);
         throwIfAborted(signal);
       }
 

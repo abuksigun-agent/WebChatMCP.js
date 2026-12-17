@@ -87,6 +87,19 @@ export interface ProviderConfig {
     blocking: string | null;
     /** 模型選單項目的自訂選擇器；null 用 menu 型別的預設（radio＝menuitemradio） */
     menuItems: string | null;
+    /**
+     * 檔案上傳（webchat_ask 的 files 參數）；未實作的服務沒有此欄位（帶 files 會回 upload_unsupported）。
+     * trigger＝輸入框附近的「＋」按鈕（點開上傳選單）；menuItem＝選單內的「Upload files」項
+     * （限定 overlay 容器內的實例，同一選擇器在頁面其他處可能有隱藏副本）；attached＝上傳完成後
+     * 出現的附件 chip（CSS 選擇器，文件與圖片可能是不同標籤）；mediaInput＝圖片／影片用的隱藏
+     * input（有的服務選單流程會靜默丟棄圖片，改直接對它 setFiles）。
+     */
+    upload?: {
+      trigger: string;
+      menuItem: string;
+      attached: string;
+      mediaInput?: string;
+    };
   };
   /** 無痕／臨時聊天模式的畫面指標字（任一出現即判定為無痕） */
   privateIndicators: readonly string[];
@@ -227,6 +240,14 @@ export const PROVIDERS: Record<string, ProviderConfig> = {
       ],
       blocking: null,
       menuItems: null,
+      /** 實測（2026-12）：「Upload files」選單項只收文件／數據／代碼檔，圖片會被靜默丟棄（沒有任何提示），
+       *  圖片／影片改走 accept="image/*,video/*" 的隱藏 input；附件 chip 文件是 gem-attachment、圖片是 gem-media-attachment */
+      upload: {
+        trigger: 'button[aria-label="Upload & tools"]',
+        menuItem: '.cdk-overlay-container gem-menu-item[aria-label^="Upload files"]',
+        attached: "gem-attachment, gem-media-attachment",
+        mediaInput: 'input[type="file"][accept*="image"]',
+      },
     },
     privateIndicators: [],
     loggedOutIndicators: [],
@@ -415,6 +436,10 @@ export const TIMEOUTS = {
   privatePollMs: 50,
   /** 取消已送出的提問時，盡力點擊停止鈕的上限 */
   cancelStopMs: 1_000,
+  /** 檔案上傳流程（點「＋」→選單→文件選擇器→等待附件 chip 全部出現）的整體上限 */
+  uploadMs: 30_000,
+  /** 點上傳觸發按鈕後，等待選單項出現的上限 */
+  uploadMenuMs: 3_000,
   /** 登入狀態輪詢間隔 */
   loginPollMs: 2_000,
   /** 提示送出後並行預先載入下一個無痕聊天頁的上限（超過就放棄，下一題照常現載） */

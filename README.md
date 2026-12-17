@@ -29,6 +29,7 @@ WebChatMCP.js is a local MCP (Model Context Protocol) server. It embeds a persis
   Guest use or unconfirmed private mode is noted in the result; Gemini guests have no temporary-chat button. Data retention and training policies are determined by the chosen service, not guaranteed by this server.
 - The answer text is captured from the service's own response bubble and returned to the MCP client.
 - `webchat_models` lists the models **and the thinking depth** (ChatGPT slider, Claude effort, Gemini extended thinking) of your account, live from the menus; `webchat_ask` can switch the model (`model`) and then the thinking depth (`thinking`) per prompt, using the labels from `webchat_models`.
+- `webchat_ask` can attach local files (`files`: a list of paths on this machine) — uploaded through the service's real upload UI before the prompt is sent; currently only Gemini is supported (documents via its "+" → "Upload files" menu, images/videos via its image input).
 - `webchat_logout` signs out without showing any window; `webchat_login` checks first and only shows a window when a manual login is really needed.
 - Honest state probing: login and private-chat detection return `true / false / unknown`, never guesses.
 - Clear error codes (`logged_out`, `composer_not_found`, `no_response`, …) instead of silent failures.
@@ -131,7 +132,7 @@ Every tool except `webchat_close` and `webchat_release` accepts `provider?` (`ch
 |---|---|---|
 | `webchat_login` | `provider?`, `timeout_seconds?` | login status JSON (`alreadyLoggedIn`) |
 | `webchat_logout` | `provider?` | JSON: cleared domains and the login state afterwards |
-| `webchat_ask` | `provider?`, `prompt`, `model?`, `thinking?`, `timeout_seconds?` | the answer text (a note is appended for guest use or unconfirmed private mode) |
+| `webchat_ask` | `provider?`, `prompt`, `model?`, `thinking?`, `files?`, `timeout_seconds?` | the answer text (a note is appended for guest use or unconfirmed private mode) |
 | `webchat_models` | `provider?` | JSON: `models` and `thinking` lists (`label`, `current`) |
 | `webchat_status` | `provider?` | browser / login / private-chat state JSON, plus `cdp.enabled` / `cdp.endpoint` |
 | `webchat_close` | — | close the built-in browser (logins stay saved) |
@@ -309,6 +310,7 @@ WebChatMCP.js 是本機 MCP（Model Context Protocol）伺服器。它內建持�
   訪客使用或無法確認無痕時，結果會附註記；Gemini 訪客沒有臨時對話按鈕。資料保留與模型訓練政策由所選服務決定，伺服器不保證。
 - 回覆文字直接擷取自服務的回應氣泡，回傳給 MCP 用戶端。
 - `webchat_models` 即時列出帳號可用的模型**與思考深度**（ChatGPT 滑桿、Claude 努力程度、Gemini 延伸思考）；`webchat_ask` 可逐題指定模型（`model`），再指定思考深度（`thinking`），標籤取自 `webchat_models`。
+- `webchat_ask` 可附上本機檔案（`files`：本機路徑清單），在送出提示前經過服務的真實上傳介面上傳；目前僅支援 Gemini（文件走「＋」→「Upload files」選單，圖片／影片走其圖片 input）。
 - `webchat_logout` 登出不跳出畫面；`webchat_login` 先查詢登入狀態，真的需要人工登入才顯示視窗。
 - 誠實探測：登入與無痕判定回 `true / false / unknown`，絕不猜測。
 - 明確錯誤碼（`logged_out`、`composer_not_found`、`no_response` 等），不靜默失敗。
@@ -411,7 +413,7 @@ http://127.0.0.1:8321/mcp
 |---|---|---|
 | `webchat_login` | `provider?`、`timeout_seconds?` | 登入狀態 JSON（含 `alreadyLoggedIn`） |
 | `webchat_logout` | `provider?` | JSON：清除的網域與登出後的登入狀態 |
-| `webchat_ask` | `provider?`、`prompt`、`model?`、`thinking?`、`timeout_seconds?` | 回覆文字（以訪客送出或無法確認無痕時附註記） |
+| `webchat_ask` | `provider?`、`prompt`、`model?`、`thinking?`、`files?`、`timeout_seconds?` | 回覆文字（以訪客送出或無法確認無痕時附註記） |
 | `webchat_models` | `provider?` | JSON：`models` 與 `thinking` 清單（`label`、`current`） |
 | `webchat_status` | `provider?` | 瀏覽器／登入／無痕狀態 JSON，另含 `cdp.enabled`／`cdp.endpoint` |
 | `webchat_close` | — | 關閉內建瀏覽器（登入狀態保留） |
@@ -589,6 +591,7 @@ WebChatMCP.js はローカルの MCP（Model Context Protocol）サーバーで�
   ゲスト利用やシークレット未確認の場合は結果に注記します。Gemini のゲストには一時チャットボタンがありません。データ保持やモデル学習の方針は選択したサービスが定め、このサーバーは保証しません。
 - 回答テキストは各サービスの応答バブルから直接取得して返却。
 - `webchat_models` でアカウントで使えるモデルと**思考の深さ**（ChatGPT のスライダー、Claude の努力レベル、Gemini の拡張思考）を一覧化；`webchat_ask` でプロンプトごとにモデル（`model`）と、続けて思考の深さ（`thinking`）を指定可能（ラベルは `webchat_models` のもの）。
+- `webchat_ask` でローカルファイル（`files`：このマシンのパスのリスト）を添付でき、プロンプト送信前にサービスの実際のアップロード画面からアップロードします。現在は Gemini のみ対応（ファイルは「＋」→「Upload files」メニューから、画像／動画はその画像入力から）。
 - `webchat_logout` は画面を出さずにログアウト；`webchat_login` はまずログイン状態を確認し、手動ログインが必要なときだけウィンドウを表示。
 - 正直な状態判定：ログイン／シークレットの検出は `true / false / unknown`、推測しません。
 - 明確なエラーコード（`logged_out`、`composer_not_found`、`no_response` など）。
@@ -689,7 +692,7 @@ http://127.0.0.1:8321/mcp
 |---|---|---|
 | `webchat_login` | `provider?`、`timeout_seconds?` | ログイン状態 JSON（`alreadyLoggedIn` 付き） |
 | `webchat_logout` | `provider?` | JSON：クリアしたドメインとログアウト後のログイン状態 |
-| `webchat_ask` | `provider?`、`prompt`、`model?`、`thinking?`、`timeout_seconds?` | 回答テキスト（ゲスト送信やシークレット未確認時は注記付き） |
+| `webchat_ask` | `provider?`、`prompt`、`model?`、`thinking?`、`files?`、`timeout_seconds?` | 回答テキスト（ゲスト送信やシークレット未確認時は注記付き） |
 | `webchat_models` | `provider?` | JSON：`models` と `thinking` の一覧（`label`、`current`） |
 | `webchat_status` | `provider?` | ブラウザ／ログイン／シークレット状態 JSON、`cdp.enabled`／`cdp.endpoint` |
 | `webchat_close` | — | 内蔵ブラウザを終了（ログインは保持） |

@@ -10,7 +10,7 @@
  * 工具（皆可用 provider 參數選擇 chatgpt｜claude｜grok｜gemini，預設 chatgpt）：
  * - webchat_login  ：先查詢是否已登入；未登入才顯示瀏覽器讓使用者人工登入（登入狀態持久化）。
  * - webchat_logout ：清除該服務的登入 cookie（不需畫面）。
- * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用。
+ * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用；可用 files 附上本機檔案（目前限 Gemini）。
  * - webchat_models ：列出帳號可用的模型與思考深度（即時擷取選單）。
  * - webchat_status ：回報瀏覽器、登入與 HTTP 連線狀態。
  * - webchat_close  ：關閉內建瀏覽器。
@@ -225,6 +225,9 @@ function buildServer(): McpServer {
         "Works without logging in (guest) on chatgpt and gemini; claude and grok require webchat_login (a guest gets a logged_out error). " +
         "Optionally select a model first via `model` and then a thinking depth via `thinking` (labels as returned by webchat_models; " +
         "pick `thinking` after `model` since the available depths can depend on the model; an unknown label fails with thinking_not_found). " +
+        "Optionally attach local files via `files` (paths on this machine): they are uploaded through the service's real upload flow " +
+        "before the prompt is sent (currently supported on gemini only: documents/data/code files via its Upload-files menu, " +
+        "images/videos via its image input; a missing path fails with upload_failed). " +
         "Prompts are typed exactly as given, including multi-line text. " +
         "Prefer this over plain web search for advice/recommendation questions (upgrade or purchase decisions, product " +
         "comparisons), current price/market research, and second opinions; batch related questions into ONE prompt per provider.",
@@ -242,6 +245,13 @@ function buildServer(): McpServer {
             "Optional thinking-depth label (from webchat_models `thinking`) to set after the model is selected. " +
               "Available depths can depend on the model; e.g. Gemini's Thinking-level submenu offers Low/Medium/High.",
           ),
+        files: z
+          .array(z.string().min(1))
+          .optional()
+          .describe(
+            "Local file paths to attach to the chat before sending (absolute paths, or starting with ~; each must exist " +
+              "on this machine). Attached through the service's real upload flow; currently supported on gemini only.",
+          ),
         timeout_seconds: z
           .number()
           .int()
@@ -251,10 +261,10 @@ function buildServer(): McpServer {
           .describe(`How long to wait for the answer (default ${Math.round(TIMEOUTS.answerMs / 1000)}s).`),
       },
     },
-    async ({ provider, prompt, model, thinking, timeout_seconds }, extra) => {
+    async ({ provider, prompt, model, thinking, files, timeout_seconds }, extra) => {
       try {
         const timeoutMs = (timeout_seconds ?? TIMEOUTS.answerMs / 1000) * 1000;
-        const { answer, prefix, notes } = await runAsk(provider, prompt, { timeoutMs, model, thinking, signal: extra.signal });
+        const { answer, prefix, notes } = await runAsk(provider, prompt, { timeoutMs, model, thinking, files, signal: extra.signal });
         const suffix = notes.length > 0 ? `\n\n[${APP.program}] ${notes.join("；")}` : "";
         return { content: [{ type: "text", text: prefix + answer + suffix }] };
       } catch (err) {

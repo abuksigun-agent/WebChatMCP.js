@@ -54,6 +54,7 @@
 | `PROVIDERS.chatgpt.selectors.privateActive` | `button[aria-label*="關閉暫存對話"], button[aria-label*="关闭临时"], button[aria-label*="Turn off temporary" i], button[aria-label*="一時チャットをオフ"], button:text-is("Save chat"), button[aria-label="Save chat"]` |
 | `PROVIDERS.chatgpt.selectors.dismiss` | （無） |
 | `PROVIDERS.chatgpt.selectors.blocking` | （無） |
+| `PROVIDERS.chatgpt.selectors.menuItems` | （無） |
 | `PROVIDERS.chatgpt.privateIndicators` | `Temporary chat`、`臨時聊天`、`临时聊天`、`一時的なチャット` |
 | `PROVIDERS.chatgpt.loggedOutIndicators` | `Log in`、`Sign up`、`登入`、`注册`、`登録` |
 
@@ -76,6 +77,7 @@
 | `PROVIDERS.claude.selectors.privateActive` | `button[aria-label*="無痕"], button[aria-label*="ncognito" i]` |
 | `PROVIDERS.claude.selectors.dismiss` | （無） |
 | `PROVIDERS.claude.selectors.blocking` | （無） |
+| `PROVIDERS.claude.selectors.menuItems` | （無） |
 | `PROVIDERS.claude.privateIndicators` | （無） |
 | `PROVIDERS.claude.loggedOutIndicators` | （無） |
 
@@ -91,14 +93,15 @@
 | `PROVIDERS.grok.selectors.composer` | `div[contenteditable="true"][role="textbox"]` |
 | `PROVIDERS.grok.selectors.sendButton` | `button[data-testid="chat-submit"]` |
 | `PROVIDERS.grok.selectors.stopButton` | `button[aria-label*="停止"], button[aria-label*="Stop" i]` |
-| `PROVIDERS.grok.selectors.assistantMessage` | `[id^="response-"].items-start` |
+| `PROVIDERS.grok.selectors.assistantMessage` | `[data-testid="assistant-message"], [id^="response-"].items-start` |
 | `PROVIDERS.grok.selectors.loginButton` | `a[href*="/sign-in"]` |
 | `PROVIDERS.grok.selectors.modelSwitcher` | `button[aria-label*="模型"], button[aria-label*="model" i]` |
 | `PROVIDERS.grok.selectors.privateEnter` | （無） |
 | `PROVIDERS.grok.selectors.privateActive` | （無） |
 | `PROVIDERS.grok.selectors.dismiss` | （無） |
 | `PROVIDERS.grok.selectors.blocking` | `div[role="dialog"]:has-text("年齡"), div[role="dialog"]:has-text("your age" i), div[role="dialog"]:has-text("birth year" i)` |
-| `PROVIDERS.grok.privateIndicators` | `私密模式`、`Private mode`、`Private chat`、`此聊天將不會顯示在您的歷史記錄中` |
+| `PROVIDERS.grok.selectors.menuItems` | `[role="menuitemcheckbox"]` |
+| `PROVIDERS.grok.privateIndicators` | `私密模式`、`Private mode`、`Private chat`、`此聊天將不會顯示在您的歷史記錄中`、`This chat won't appear in your history` |
 | `PROVIDERS.grok.loggedOutIndicators` | （無） |
 
 ### 3.4 Gemini（`gemini`）
@@ -108,7 +111,7 @@
 | `PROVIDERS.gemini.guest` | `true`（未登入也能送出提示） |
 | `PROVIDERS.gemini.domains` | `google.com`（webchat_logout 清除 cookie 的網域） |
 | `PROVIDERS.gemini.loginUrlPattern` | `accounts\.google\.com` |
-| `PROVIDERS.gemini.thinkingMenuItem` | （無） |
+| `PROVIDERS.gemini.thinkingMenuItem` | `Thinking level\|思考深度\|思考レベル\|思考程度` |
 | `PROVIDERS.gemini.moreModelsMenuItem` | （無） |
 | `PROVIDERS.gemini.selectors.composer` | `rich-textarea div[role="textbox"], div[role="textbox"]` |
 | `PROVIDERS.gemini.selectors.sendButton` | `button[aria-label*="傳送"], button[aria-label*="Send message" i]` |
@@ -117,9 +120,11 @@
 | `PROVIDERS.gemini.selectors.loginButton` | `button:text-is("登入"), a:text-is("登入"), button:text-is("Sign in"), a:text-is("Sign in"), a[href*="accounts.google.com/ServiceLogin"]` |
 | `PROVIDERS.gemini.selectors.modelSwitcher` | `button[data-test-id="bard-mode-menu-button"]` |
 | `PROVIDERS.gemini.selectors.privateEnter` | `button[aria-label*="臨時對話"], button[aria-label*="Temporary chat" i], button[aria-label*="临时对话"]` |
-| `PROVIDERS.gemini.selectors.privateActive` | `.temporary-chat-card` |
+| `PROVIDERS.gemini.selectors.privateActive` | `.temporary-chat-card, .temporary-chat-header` |
 | `PROVIDERS.gemini.selectors.dismiss` | `button:has-text("暫時不要")`、`button:has-text("我知道了")`、`button:has-text("Not now")`、`button:has-text("Got it")` |
 | `PROVIDERS.gemini.selectors.blocking` | （無） |
+| `PROVIDERS.gemini.selectors.menuItems` | （無） |
+| `PROVIDERS.gemini.selectors.upload` | `trigger`＝`button[aria-label="Upload & tools"]`、`menuItem`＝`.cdk-overlay-container gem-menu-item[aria-label^="Upload files"]`、`attached`＝`gem-attachment, gem-media-attachment`、`mediaInput`＝`input[type="file"][accept*="image"]` |
 | `PROVIDERS.gemini.privateIndicators` | （無） |
 | `PROVIDERS.gemini.loggedOutIndicators` | （無） |
 
@@ -148,6 +153,8 @@
 | `TIMEOUTS.postNavigationMs` | `300`（上限；composer 或登入鈕先出現就立刻繼續） |
 | `TIMEOUTS.waitSliceMs` | `500`（事件式等待的單段上限；段與段之間檢查取消、對話框與登入牆） |
 | `TIMEOUTS.guestWallMs` | `15000`（必須登入的服務以訪客送出後，這段時間仍無回覆且仍未登入就提早回報 logged_out） |
+| `TIMEOUTS.uploadMs` | `30000`（webchat_ask 的 files 參數：上傳流程的整體上限，含點「＋」→選單→檔案選擇器→附件 chip 全部出現） |
+| `TIMEOUTS.uploadMenuMs` | `3000`（點上傳觸發按鈕後，等待選單項出現的上限） |
 | `TIMEOUTS.loginPollMs` | `2000` |
 
 ## 6. 外掛（新增其他聊天服務的 JSON 檔）

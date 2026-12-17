@@ -84,6 +84,19 @@ export interface ProviderConfig {
         blocking: string | null;
         /** 模型選單項目的自訂選擇器；null 用 menu 型別的預設（radio＝menuitemradio） */
         menuItems: string | null;
+        /**
+         * 檔案上傳（webchat_ask 的 files 參數）；未實作的服務沒有此欄位（帶 files 會回 upload_unsupported）。
+         * trigger＝輸入框附近的「＋」按鈕（點開上傳選單）；menuItem＝選單內的「Upload files」項
+         * （限定 overlay 容器內的實例，同一選擇器在頁面其他處可能有隱藏副本）；attached＝上傳完成後
+         * 出現的附件 chip（CSS 選擇器，文件與圖片可能是不同標籤）；mediaInput＝圖片／影片用的隱藏
+         * input（有的服務選單流程會靜默丟棄圖片，改直接對它 setFiles）。
+         */
+        upload?: {
+            trigger: string;
+            menuItem: string;
+            attached: string;
+            mediaInput?: string;
+        };
     };
     /** 無痕／臨時聊天模式的畫面指標字（任一出現即判定為無痕） */
     privateIndicators: readonly string[];
@@ -265,6 +278,10 @@ export declare const TIMEOUTS: {
     readonly privatePollMs: 50;
     /** 取消已送出的提問時，盡力點擊停止鈕的上限 */
     readonly cancelStopMs: 1000;
+    /** 檔案上傳流程（點「＋」→選單→文件選擇器→等待附件 chip 全部出現）的整體上限 */
+    readonly uploadMs: 30000;
+    /** 點上傳觸發按鈕後，等待選單項出現的上限 */
+    readonly uploadMenuMs: 3000;
     /** 登入狀態輪詢間隔 */
     readonly loginPollMs: 2000;
     /** 提示送出後並行預先載入下一個無痕聊天頁的上限（超過就放棄，下一題照常現載） */
