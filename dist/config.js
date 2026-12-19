@@ -74,6 +74,15 @@ export const PROVIDERS = {
             /** 實測（2026-12）：登入後開臨時聊天頁可能跳出「Temporary chat」確認框（radix dialog，
              *  Close／Continue 兩顆鈕），會擋住輸入框；點 Continue 即保持臨時聊天並收起對話框。
              *  對話框可能在頁面載入後才出現（含預載頁），ask 在點輸入框前會再掃一次。 */
+            /** 實測（2026-12）：「＋」鈕是 aria-label="Add files and more"，選單列是
+             *  button[data-list-navigation-item]（文字「Add photos & files / Upload from computer」）；
+             *  其檔案 input 無 accept 限制（multiple），圖片與文件同一條選單流程（實測圖片會出 chip）；
+             *  附件 chip 是 [data-composer-attachments] 內 aria-label^="Remove " 的移除鈕 */
+            upload: {
+                trigger: 'button[aria-label="Add files and more"]',
+                menuItem: 'button[data-list-navigation-item]:has-text("Add photos & files")',
+                attached: '[data-composer-attachments] button[aria-label^="Remove "]',
+            },
             dismiss: ['div[role="dialog"]:has(h2:text-is("Temporary chat")) button:has-text("Continue")'],
             blocking: null,
             menuItems: null,

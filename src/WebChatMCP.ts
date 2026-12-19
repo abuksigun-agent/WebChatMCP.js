@@ -10,7 +10,7 @@
  * 工具（皆可用 provider 參數選擇 chatgpt｜claude｜grok｜gemini，預設 chatgpt）：
  * - webchat_login  ：先查詢是否已登入；未登入才顯示瀏覽器讓使用者人工登入（登入狀態持久化）。
  * - webchat_logout ：清除該服務的登入 cookie（不需畫面）。
- * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用；可用 files 附上本機檔案（目前限 Gemini 與 Grok）。
+ * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用；可用 files 附上本機檔案（目前限 Gemini、Grok 與 ChatGPT）。
  * - webchat_models ：列出帳號可用的模型與思考深度（即時擷取選單）。
  * - webchat_status ：回報瀏覽器、登入與 HTTP 連線狀態。
  * - webchat_close  ：關閉內建瀏覽器。
@@ -226,7 +226,7 @@ function buildServer(): McpServer {
         "Optionally select a model first via `model` and then a thinking depth via `thinking` (labels as returned by webchat_models; " +
         "pick `thinking` after `model` since the available depths can depend on the model; an unknown label fails with thinking_not_found). " +
         "Optionally attach local files via `files` (paths on this machine): they are uploaded through the service's real upload flow " +
-        "before the prompt is sent (currently supported on gemini and grok: both via their +/attach-button upload menu; " +
+        "before the prompt is sent (currently supported on gemini, grok and chatgpt: all via their +/attach-button upload menu; " +
         "gemini also has a separate image input for images/videos; a missing path fails with upload_failed). " +
         "Prompts are typed exactly as given, including multi-line text. " +
         "Prefer this over plain web search for advice/recommendation questions (upgrade or purchase decisions, product " +
@@ -250,7 +250,7 @@ function buildServer(): McpServer {
           .optional()
           .describe(
             "Local file paths to attach to the chat before sending (absolute paths, or starting with ~; each must exist " +
-              "on this machine). Attached through the service's real upload flow; currently supported on gemini and grok.",
+              "on this machine). Attached through the service's real upload flow; currently supported on gemini, grok and chatgpt.",
           ),
         timeout_seconds: z
           .number()

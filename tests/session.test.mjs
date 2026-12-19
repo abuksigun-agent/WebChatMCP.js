@@ -769,6 +769,44 @@ try {
     }
   });
 
+  await test("ChatGPT 檔案上傳：文件與圖片同一條＋→Add photos & files→檔案選擇器流程，Remove 鈕 chip 齊全才送出", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "webchatmcp-upload-gpt-"));
+    const docPath = join(dir, "notes.txt");
+    const imgPath = join(dir, "photo.png");
+    await writeFile(docPath, "file content\n");
+    await writeFile(imgPath, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64"));
+    const handler = (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<title>ChatGPT</title>
+          <div contenteditable="true" role="textbox"></div>
+          <button aria-label="Add files and more" onclick="document.getElementById('menu').hidden=false">＋</button>
+          <div id="menu" hidden>
+            <button data-list-navigation-item onclick="document.getElementById('docInput').click()">Add photos &amp; files Upload from computer</button>
+          </div>
+          <div data-composer-attachments id="att"></div>
+          <input id="docInput" type="file" multiple hidden
+            onchange="for (const f of this.files) { window.__uploads.push(f.name); const c = document.createElement('div'); const r = document.createElement('button'); r.setAttribute('aria-label', 'Remove ' + f.name); c.append(r); document.getElementById('att').append(c); }">
+          <button type="button" data-testid="send-button" onclick="
+            const r = document.createElement('div');
+            r.setAttribute('data-assistant-markdown', '');
+            r.textContent = 'Answer with ' + document.querySelectorAll('[data-composer-attachments] button[aria-label^=&quot;Remove &quot;]').length + ' attachments';
+            document.body.append(r);
+          ">Send</button>
+          <script>window.__uploads = [];</script>`,
+      });
+    await context.route("https://chatgpt.com/**", handler);
+    try {
+      const result = await session.ask("chatgpt", "what do you see?", { files: [docPath, imgPath], timeoutMs: 15000 });
+      assert.ok(result.answer.startsWith("Answer with 2 attachments"), result.answer);
+      const uploads = await session.requirePage("chatgpt").evaluate(() => window.__uploads);
+      assert.deepEqual(uploads, ["notes.txt", "photo.png"]);
+    } finally {
+      await context.unroute("https://chatgpt.com/**", handler);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   await test("ChatGPT 臨時聊天確認框擋住輸入框：點 Continue 收起後仍能送出", async () => {
     html = `<title>ChatGPT</title>
       <div id="prompt-textarea" contenteditable="true" role="textbox"></div>
@@ -786,10 +824,15 @@ try {
     assert.equal(result.answer, "Dialog handled");
   });
 
-  await test("未實作上傳的服務（ChatGPT）帶 files 回 upload_unsupported", async () => {
-    html = `<title>ChatGPT</title>${alternateComposer}`;
+  await test("未實作上傳的服務（Claude）帶 files 回 upload_unsupported", async () => {
+    await context.route("https://claude.ai/**", (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<title>Claude</title>${alternateComposer}`,
+      }),
+    );
     await assert.rejects(
-      session.ask("chatgpt", "hi", { files: ["/nonexistent/file.txt"], timeoutMs: 9000 }),
+      session.ask("claude", "hi", { files: ["/nonexistent/file.txt"], timeoutMs: 9000 }),
       { code: "upload_unsupported" },
     );
   });

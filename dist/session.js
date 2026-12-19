@@ -685,14 +685,14 @@ export class WebChatSession {
                 await this.selectThinking(provider, options.thinking, page);
                 throwIfAborted(signal);
             }
+            // 對話框可能在頁面載入後才出現（ChatGPT 的 temporary-chat 確認框、預載頁等）：
+            // 附件與輸入框之前先掃一次；後續點擊若仍被攔截，各自再掃一次重試。
+            await this.dismissOverlays(page, provider, signal);
             // 附件先於提示文字：上傳流程會開選單與檔案選擇器，全部就緒後才輸入提示。
             if (options.files && options.files.length > 0) {
                 await this.attachFiles(page, provider, options.files, signal);
                 throwIfAborted(signal);
             }
-            // 對話框可能在頁面載入後才出現（ChatGPT 的 temporary-chat 確認框、預載頁等）：
-            // 點輸入框前再掃一次；若點擊仍被攔截，再掃一次並重試。
-            await this.dismissOverlays(page, provider, signal);
             const composer = this.composer(page, provider);
             if (!(await abortable(composer.isVisible().catch(() => false), signal))) {
                 throw new WebChatError(`找不到 ${config.label} 輸入框。`, "composer_not_found");

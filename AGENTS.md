@@ -94,7 +94,7 @@ npm start                       # 以 stdio 啟動 MCP Server
 |---|---|---|
 | `webchat_login` | `provider?`、`timeout_seconds?`（10–900，預設 180） | JSON：`provider / loggedIn / alreadyLoggedIn / elapsedMs / profileDir / currentUrl / guidance`；先無頭查詢，已登入不顯示視窗 |
 | `webchat_logout` | `provider?` | JSON：`provider / loggedOut / loggedIn / clearedDomains / guidance`；不顯示視窗 |
-| `webchat_ask` | `provider?`、`prompt`（必填）、`model?`、`thinking?`、`files?`、`timeout_seconds?`（10–600，預設 120） | 回覆純文字；`completed=false` 時加前綴提示；以訪客送出或 `temporaryChat≠true` 時加尾註；`thinking` 取自 `webchat_models` 的 `thinking[].label`，在選完 `model` 之後才套用；`files` 是本機檔案路徑（送出前經過服務的上傳介面上傳，目前僅 Gemini 與 Grok：皆走其＋／attachment 選單；Gemini 的圖片／影片走 `selectors.upload.mediaInput`，Grok 的圖片／影片與文件同一條選單流程） |
+| `webchat_ask` | `provider?`、`prompt`（必填）、`model?`、`thinking?`、`files?`、`timeout_seconds?`（10–600，預設 120） | 回覆純文字；`completed=false` 時加前綴提示；以訪客送出或 `temporaryChat≠true` 時加尾註；`thinking` 取自 `webchat_models` 的 `thinking[].label`，在選完 `model` 之後才套用；`files` 是本機檔案路徑（送出前經過服務的上傳介面上傳，目前僅 Gemini、Grok 與 ChatGPT：皆走其＋／attachment 選單；Gemini 的圖片／影片走 `selectors.upload.mediaInput`，Grok 與 ChatGPT 的圖片／影片與文件同一條選單流程） |
 | `webchat_models` | `provider?` | JSON：`provider / count / models[] / thinkingCount / thinking[]`（每項 `label / current`；依帳號等級即時擷取；`thinking` 為思考深度，無此設定的服務為空） |
 | `webchat_status` | `provider?` | JSON：`browserRunning / provider / loggedIn / temporaryChat / profileDir / currentUrl / chatUrl / privateChatUrl / guestAllowed / channel / http` |
 | `webchat_close` | — | JSON：`closed / profileDir` |
