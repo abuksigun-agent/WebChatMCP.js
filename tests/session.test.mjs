@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createToolExchange, ToolProtocolError } from "../plugins/lib/tool-protocol.js";
@@ -727,6 +727,57 @@ try {
       );
     } finally {
       await context.unroute("https://gemini.google.com/**", handler);
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  await test("Gemini 生成圖片：點真實 Download 鈕經瀏覽器下載事件存到下載目錄，路徑隨回覆回傳", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "webchatmcp-download-"));
+    const previousDir = process.env.WEBCHATMCP_DOWNLOAD_DIR;
+    process.env.WEBCHATMCP_DOWNLOAD_DIR = dir;
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    const handler = (route) =>
+      route.fulfill({
+        contentType: "text/html; charset=utf-8",
+        body: `<title>Gemini</title>
+          <rich-textarea><div role="textbox" contenteditable="true"></div></rich-textarea>
+          <button aria-label="Send message" onclick="
+            const r = document.createElement('model-response');
+            const mc = document.createElement('message-content');
+            mc.textContent = 'Here is your image.';
+            const gi = document.createElement('generated-image');
+            const si = document.createElement('single-image');
+            const img = document.createElement('img');
+            img.alt = 'AI generated';
+            img.src = 'data:image/png;base64,${png}';
+            si.append(img);
+            const btn = document.createElement('button');
+            btn.setAttribute('aria-label', 'Download full size image');
+            btn.onclick = () => {
+              const a = document.createElement('a');
+              a.href = 'data:image/png;base64,${png}';
+              a.download = 'gemini-fixture.png';
+              a.click();
+            };
+            gi.append(si, btn);
+            mc.append(gi);
+            r.append(mc);
+            document.body.append(r);
+          ">Send</button>`,
+      });
+    await context.route("https://gemini.google.com/**", handler);
+    try {
+      const result = await session.ask("gemini", "draw me something", { timeoutMs: 15000 });
+      assert.equal(result.answer, "Here is your image.");
+      assert.equal(result.files.length, 1, JSON.stringify(result.files));
+      const bytes = await readFile(result.files[0]);
+      assert.equal(bytes[0], 0x89, "存下來的檔案應為 PNG 內容");
+      assert.match(result.files[0], /gemini-fixture\.png$/, result.files[0]);
+      assert.ok(result.files[0].startsWith(dir), result.files[0]);
+    } finally {
+      await context.unroute("https://gemini.google.com/**", handler);
+      if (previousDir === undefined) delete process.env.WEBCHATMCP_DOWNLOAD_DIR;
+      else process.env.WEBCHATMCP_DOWNLOAD_DIR = previousDir;
       await rm(dir, { recursive: true, force: true });
     }
   });

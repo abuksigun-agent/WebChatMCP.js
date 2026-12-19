@@ -127,6 +127,7 @@
 | `PROVIDERS.gemini.selectors.blocking` | （無） |
 | `PROVIDERS.gemini.selectors.menuItems` | （無） |
 | `PROVIDERS.gemini.selectors.upload` | `trigger`＝`button[aria-label="Upload & tools"]`、`menuItem`＝`.cdk-overlay-container gem-menu-item[aria-label^="Upload files"]`、`attached`＝`gem-attachment, gem-media-attachment`、`mediaInput`＝`input[type="file"][accept*="image"]` |
+| `PROVIDERS.gemini.selectors.download` | `image`＝`generated-image img`、`button`＝`button[aria-label*="Download" i], button[aria-label*="下載" i]` |
 | `PROVIDERS.gemini.privateIndicators` | （無） |
 | `PROVIDERS.gemini.loggedOutIndicators` | （無） |
 

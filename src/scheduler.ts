@@ -130,7 +130,7 @@ export function createScheduler(session: SchedulerSession, log: (message: string
     provider: string,
     prompt: string,
     options: AskOptions,
-  ): Promise<{ answer: string; prefix: string; notes: string[] }> {
+  ): Promise<{ answer: string; prefix: string; notes: string[]; files: string[] }> {
     const target: PrewarmTarget = { provider, model: options.model, thinking: options.thinking };
     const early: { abort?: AbortController } = {};
     try {
@@ -148,7 +148,7 @@ export function createScheduler(session: SchedulerSession, log: (message: string
         throwIfAborted(options.signal);
         log(
           `${provider}: ask completed in ${Math.round(result.elapsedMs / 1000)}s ` +
-            `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)}${options.files?.length ? `, files=${options.files.length}` : ""})`,
+            `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)}${options.files?.length ? `, files=${options.files.length}` : ""}${result.files.length ? `, saved=${result.files.length}` : ""})`,
         );
         const notes: string[] = [];
         if (result.loggedIn === false) notes.push("以訪客（未登入）身分送出");
@@ -159,6 +159,7 @@ export function createScheduler(session: SchedulerSession, log: (message: string
           answer: result.answer,
           prefix: result.completed ? "" : "（注意：等待逾時，以下為目前擷取到的回覆內容）\n\n",
           notes,
+          files: result.files,
         };
       }, (t) => t.provider === provider &&
         (t.model === undefined || t.model === options.model) &&

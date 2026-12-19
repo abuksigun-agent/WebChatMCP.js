@@ -32,6 +32,7 @@ export declare function createScheduler(session: SchedulerSession, log: (message
         answer: string;
         prefix: string;
         notes: string[];
+        files: string[];
     }>;
     runWarmup: (provider: string, model?: string) => Promise<boolean>;
 };

@@ -13,12 +13,13 @@
  * 在可視瀏覽器中人工操作。
  */
 
-import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium, type BrowserContext, type FileChooser, type JSHandle, type Page } from "playwright";
-import { APP, BROWSER, PROVIDERS, providerIds, TIMEOUTS, type ProviderId } from "./config.js";
+import { APP, BROWSER, DOWNLOADS, PROVIDERS, providerIds, TIMEOUTS, type ProviderId } from "./config.js";
 import { MenuError, readMenu, selectModelItem, selectThinkingItem, type MenuContents, type MenuEntry } from "./providers.js";
 
 export type { MenuContents, MenuEntry };
@@ -44,6 +45,8 @@ export interface AskResult {
   loggedIn: TriState;
   elapsedMs: number;
   completed: boolean;
+  /** 回覆中產生並已存到本機下載目錄的檔案路徑（目前只有 Gemini 的生成圖片；無則空陣列） */
+  files: string[];
 }
 
 /**
@@ -99,6 +102,18 @@ function abortable<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 function expandHome(p: string): string {
   return p.startsWith("~") ? join(homedir(), p.slice(1)) : p;
+}
+
+/** 下載檔名撞名時加 -1、-2…後綴；還是撞就用時間戳。路徑分隔符換成底線。 */
+function uniqueDownloadName(dir: string, name: string): string {
+  const safe = (name || "download").replace(/[\/\\]/g, "_");
+  const extension = extname(safe);
+  const base = basename(safe, extension);
+  for (let i = 1; i <= 100; i++) {
+    const candidate = i === 1 ? safe : `${base}-${i - 1}${extension}`;
+    if (!existsSync(join(dir, candidate))) return candidate;
+  }
+  return `${base}-${Date.now()}${extension}`;
 }
 
 /** Cloudflare 等驗證頁特徵（title 偵測） */
@@ -745,9 +760,97 @@ export class WebChatSession {
   }
 
   /**
+   * 把回覆中產生的檔案（目前只有 Gemini 的生成圖片）存到本機下載目錄：
+   * 優先點圖片容器內的真實下載鈕、由瀏覽器的 download 事件存檔；鈕點不到或下載失敗時，
+   * 退回頁內 fetch blob 轉 base64 寫檔（生成圖片的 src 是 blob: 網址，頁外抓不到）。
+   * 服務沒有 download 選擇器、或回覆裡沒有生成圖片時回空陣列；任何失敗都不拖垮提問本身。
+   */
+  private async downloadGeneratedImages(page: Page, provider: ProviderId, signal?: AbortSignal): Promise<string[]> {
+    const selectors = PROVIDERS[provider].selectors.download;
+    if (!selectors) return [];
+    throwIfAborted(signal);
+    const images = page.locator(PROVIDERS[provider].selectors.assistantMessage).last().locator(selectors.image);
+    // 圖片可能比文字晚進 DOM、blob 解碼又慢一拍：DOM 出現只等短暫寬限，載入才等到 downloadImageMs。
+    const appearDeadline = Date.now() + TIMEOUTS.downloadAppearMs;
+    const loadDeadline = Date.now() + TIMEOUTS.downloadImageMs;
+    for (;;) {
+      throwIfAborted(signal);
+      const current = await abortable(images.count().catch(() => 0), signal);
+      if (current === 0) {
+        if (Date.now() >= appearDeadline) break;
+      } else {
+        const loaded = await abortable(
+          images
+            .evaluateAll((elements) => elements.filter((element) => (element as HTMLImageElement).naturalWidth > 0).length)
+            .catch(() => 0),
+          signal,
+        );
+        if (loaded > 0 || Date.now() >= loadDeadline) break;
+      }
+      await abortable(delay(500, undefined, { signal }), signal);
+    }
+    const count = await abortable(images.count().catch(() => 0), signal);
+    if (count === 0) return [];
+    const dir = resolve(expandHome(process.env[DOWNLOADS.env.dir] ?? DOWNLOADS.dir));
+    await mkdir(dir, { recursive: true });
+    const saved: string[] = [];
+    for (let index = 0; index < count; index++) {
+      throwIfAborted(signal);
+      const image = images.nth(index);
+      let path: string | null = null;
+      // 下載鈕在圖片容器（generated-image）內：先掛 download 事件再點真實按鈕。
+      const handle = await image
+        .evaluateHandle(
+          (element, selector) => element.closest("generated-image, message-content")?.querySelector(selector) ?? null,
+          selectors.button,
+        )
+        .catch(() => null);
+      const button = handle?.asElement() ?? null;
+      if (button) {
+        const pending = page.waitForEvent("download", { timeout: TIMEOUTS.downloadMs }).catch(() => null);
+        await button.click({ timeout: 5_000 }).catch(() => {});
+        const download = await pending;
+        if (download) {
+          const name = uniqueDownloadName(dir, download.suggestedFilename());
+          path = join(dir, name);
+          await download.saveAs(path).catch(() => {
+            path = null;
+          });
+        }
+      }
+      await handle?.dispose().catch(() => {});
+      if (!path) {
+        // 備援：頁內 fetch blob 轉 base64（按鈕流程因 UI 變動壞掉時靠它）。
+        const dataUrl = await image
+          .evaluate(async (element) => {
+            const image = element as HTMLImageElement;
+            const response = await fetch(image.currentSrc || image.src);
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            let binary = "";
+            for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+              binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+            }
+            const type = response.headers.get("content-type")?.split(";")[0] ?? "image/png";
+            return `data:${type};base64,${btoa(binary)}`;
+          })
+          .catch(() => null);
+        const match = dataUrl ? /^data:([^;]+);base64,([\s\S]+)$/.exec(dataUrl) : null;
+        if (match) {
+          const extension = `.${(match[1].split("/")[1] ?? "png").split("+")[0]}`;
+          path = join(dir, uniqueDownloadName(dir, `generated-image-${index + 1}${extension}`));
+          await writeFile(path, Buffer.from(match[2], "base64"));
+        }
+      }
+      if (path) saved.push(path);
+    }
+    return saved;
+  }
+
+  /**
    * 在全新的無痕（臨時）聊天送出提示，等待回覆完成後回傳文字。
    * options.model 指定時，先在模型選單切換模型再送出；options.thinking 指定時，接著設定思考深度。
    * options.files 指定時，先以真實上傳流程把本機檔案附到聊天（目前 Gemini 與 Grok 支援）。
+   * 回覆中生成的圖片會自動存到本機下載目錄，路徑隨 AskResult.files 回傳。
    * options.onSent 在提示確定送出後同步呼叫一次（排程器藉此在等待回覆時並行預載下一頁）。
    */
   async ask(
@@ -977,7 +1080,9 @@ export class WebChatSession {
       const answer = lastText;
       throwIfAborted(signal);
       if (!answer) throw new WebChatError("回覆內容為空，無法擷取。", "no_response");
-      return { answer, temporaryChat, loggedIn, elapsedMs: Date.now() - start, completed };
+      // 生成檔案（圖片等）趁頁面還在就存到本機；失敗不影響回覆本身。
+      const files = await this.downloadGeneratedImages(page, provider, signal).catch(() => []);
+      return { answer, temporaryChat, loggedIn, elapsedMs: Date.now() - start, completed, files };
     } catch (err) {
       if (signal?.aborted) {
         if (sent && page) {

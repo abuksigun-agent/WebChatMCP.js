@@ -120,7 +120,7 @@ export function createScheduler(session, log) {
                 });
                 throwIfAborted(options.signal);
                 log(`${provider}: ask completed in ${Math.round(result.elapsedMs / 1000)}s ` +
-                    `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)}${options.files?.length ? `, files=${options.files.length}` : ""})`);
+                    `(private=${String(result.temporaryChat)}, loggedIn=${String(result.loggedIn)}${options.files?.length ? `, files=${options.files.length}` : ""}${result.files.length ? `, saved=${result.files.length}` : ""})`);
                 const notes = [];
                 if (result.loggedIn === false)
                     notes.push("以訪客（未登入）身分送出");
@@ -133,6 +133,7 @@ export function createScheduler(session, log) {
                     answer: result.answer,
                     prefix: result.completed ? "" : "（注意：等待逾時，以下為目前擷取到的回覆內容）\n\n",
                     notes,
+                    files: result.files,
                 };
             }, (t) => t.provider === provider &&
                 (t.model === undefined || t.model === options.model) &&

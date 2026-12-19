@@ -97,6 +97,15 @@ export interface ProviderConfig {
             attached: string;
             mediaInput?: string;
         };
+        /**
+         * 回覆中產生的檔案（目前只有 Gemini 的生成圖片）；未實作的服務沒有此欄位（回覆就不帶檔案路徑）。
+         * image＝訊息裡生成的圖片 img（real src 是 blob: 網址，頁外抓不到）；button＝圖片容器內的
+         * 真實下載鈕（點它讓瀏覽器發 download 事件）；點不到或下載失敗時退回頁內 fetch blob 轉 base64。
+         */
+        download?: {
+            image: string;
+            button: string;
+        };
     };
     /** 無痕／臨時聊天模式的畫面指標字（任一出現即判定為無痕） */
     privateIndicators: readonly string[];
@@ -282,10 +291,23 @@ export declare const TIMEOUTS: {
     readonly uploadMs: 30000;
     /** 點上傳觸發按鈕後，等待選單項出現的上限 */
     readonly uploadMenuMs: 3000;
+    /** 等待回覆中的生成圖片進 DOM 的上限（圖片區塊與訊息一起出現；沒有生成圖片的回覆只花這短暫的寬限） */
+    readonly downloadAppearMs: 1000;
+    /** 等待生成圖片載入完成的上限（blob 解碼比文字慢） */
+    readonly downloadImageMs: 15000;
+    /** 等待單一生成檔案的瀏覽器下載事件的上限 */
+    readonly downloadMs: 30000;
     /** 登入狀態輪詢間隔 */
     readonly loginPollMs: 2000;
     /** 提示送出後並行預先載入下一個無痕聊天頁的上限（超過就放棄，下一題照常現載） */
     readonly prewarmMs: 10000;
     /** 最後一次通訊（任何工具或橋接呼叫）後閒置幾秒關閉無頭瀏覽器；下次提問會自動重開，0＝不自動關閉。沒有切換訊號的宿主（Codex、Claude、Grok、Hermes 橋接、一般 MCP 用戶端）靠它回收。可用 WEBCHATMCP_IDLE_CLOSE_SECONDS 覆蓋 */
     readonly idleCloseSeconds: number;
+};
+/** 回覆中產生的檔案（生成圖片等）存到本機目錄；WEBCHATMCP_DOWNLOAD_DIR 可覆蓋（測試也用它改道） */
+export declare const DOWNLOADS: {
+    readonly dir: "~/.webchatmcp/downloads";
+    readonly env: {
+        readonly dir: "WEBCHATMCP_DOWNLOAD_DIR";
+    };
 };

@@ -39,6 +39,8 @@ export interface AskResult {
     loggedIn: TriState;
     elapsedMs: number;
     completed: boolean;
+    /** 回覆中產生並已存到本機下載目錄的檔案路徑（目前只有 Gemini 的生成圖片；無則空陣列） */
+    files: string[];
 }
 export declare class WebChatError extends Error {
     readonly code: "logged_out" | "browser_error" | "composer_not_found" | "send_failed" | "timeout" | "no_response" | "model_not_found" | "thinking_not_found" | "upload_failed" | "upload_unsupported";
@@ -143,9 +145,17 @@ export declare class WebChatSession {
      */
     private attachFiles;
     /**
+     * 把回覆中產生的檔案（目前只有 Gemini 的生成圖片）存到本機下載目錄：
+     * 優先點圖片容器內的真實下載鈕、由瀏覽器的 download 事件存檔；鈕點不到或下載失敗時，
+     * 退回頁內 fetch blob 轉 base64 寫檔（生成圖片的 src 是 blob: 網址，頁外抓不到）。
+     * 服務沒有 download 選擇器、或回覆裡沒有生成圖片時回空陣列；任何失敗都不拖垮提問本身。
+     */
+    private downloadGeneratedImages;
+    /**
      * 在全新的無痕（臨時）聊天送出提示，等待回覆完成後回傳文字。
      * options.model 指定時，先在模型選單切換模型再送出；options.thinking 指定時，接著設定思考深度。
      * options.files 指定時，先以真實上傳流程把本機檔案附到聊天（目前 Gemini 與 Grok 支援）。
+     * 回覆中生成的圖片會自動存到本機下載目錄，路徑隨 AskResult.files 回傳。
      * options.onSent 在提示確定送出後同步呼叫一次（排程器藉此在等待回覆時並行預載下一頁）。
      */
     ask(provider: ProviderId, prompt: string, options?: {

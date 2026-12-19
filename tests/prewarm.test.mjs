@@ -132,7 +132,8 @@ try {
     assert.equal(stale.isClosed(), true);
   });
 
-  await test("明確暖機接手送出後並行、仍在載入的預載，不取消後重開分頁", { timeout: 9000 }, async () => {
+  // 兩題 gemini 提問各多一段「等生成圖片進 DOM」的寬限（downloadAppearMs），預留給它的空間比單題大。
+  await test("明確暖機接手送出後並行、仍在載入的預載，不取消後重開分頁", { timeout: 15000 }, async () => {
     // 上一個測試留下可用的預載頁：這一題直接接手，送出後的並行預載就是下一次導航。
     const gate = { entered: Promise.withResolvers(), release: Promise.withResolvers() };
     hold = gate;

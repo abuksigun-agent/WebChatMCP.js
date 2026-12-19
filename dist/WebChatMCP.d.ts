@@ -10,7 +10,7 @@
  * 工具（皆可用 provider 參數選擇 chatgpt｜claude｜grok｜gemini，預設 chatgpt）：
  * - webchat_login  ：先查詢是否已登入；未登入才顯示瀏覽器讓使用者人工登入（登入狀態持久化）。
  * - webchat_logout ：清除該服務的登入 cookie（不需畫面）。
- * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用；可用 files 附上本機檔案（目前限 Gemini、Grok 與 ChatGPT）。
+ * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用；可用 files 附上本機檔案（目前限 Gemini、Grok 與 ChatGPT）；回覆生成的圖片自動存到本機下載目錄並回傳路徑。
  * - webchat_models ：列出帳號可用的模型與思考深度（即時擷取選單）。
  * - webchat_status ：回報瀏覽器、登入與 HTTP 連線狀態。
  * - webchat_close  ：關閉內建瀏覽器。

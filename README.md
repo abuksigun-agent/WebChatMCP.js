@@ -30,6 +30,7 @@ WebChatMCP.js is a local MCP (Model Context Protocol) server. It embeds a persis
 - The answer text is captured from the service's own response bubble and returned to the MCP client.
 - `webchat_models` lists the models **and the thinking depth** (ChatGPT slider, Claude effort, Gemini extended thinking) of your account, live from the menus; `webchat_ask` can switch the model (`model`) and then the thinking depth (`thinking`) per prompt, using the labels from `webchat_models`.
 - `webchat_ask` can attach local files (`files`: a list of paths on this machine) — uploaded through the service's real upload UI before the prompt is sent; currently Gemini, Grok and ChatGPT are supported (all via their +/attach upload menu; Gemini additionally has a separate image input for images/videos).
+- Images the answer generates (currently Gemini) are downloaded through the service's real download button into a local downloads directory (`~/.webchatmcp/downloads`, override with `WEBCHATMCP_DOWNLOAD_DIR`); their paths are appended to the result so you can use them as local files.
 - `webchat_logout` signs out without showing any window; `webchat_login` checks first and only shows a window when a manual login is really needed.
 - Honest state probing: login and private-chat detection return `true / false / unknown`, never guesses.
 - Clear error codes (`logged_out`, `composer_not_found`, `no_response`, …) instead of silent failures.
@@ -311,6 +312,7 @@ WebChatMCP.js 是本機 MCP（Model Context Protocol）伺服器。它內建持�
 - 回覆文字直接擷取自服務的回應氣泡，回傳給 MCP 用戶端。
 - `webchat_models` 即時列出帳號可用的模型**與思考深度**（ChatGPT 滑桿、Claude 努力程度、Gemini 延伸思考）；`webchat_ask` 可逐題指定模型（`model`），再指定思考深度（`thinking`），標籤取自 `webchat_models`。
 - `webchat_ask` 可附上本機檔案（`files`：本機路徑清單），在送出提示前經過服務的真實上傳介面上傳；目前支援 Gemini、Grok 與 ChatGPT（皆走其＋／attachment 選單上傳；Gemini 的圖片／影片另走獨立圖片 input）。
+- 回覆中生成的圖片（目前限 Gemini）會經服務的真實下載鈕存到本機下載目錄（`~/.webchatmcp/downloads`，`WEBCHATMCP_DOWNLOAD_DIR` 可改），路徑附加在回覆後，可直接當本機檔案使用。
 - `webchat_logout` 登出不跳出畫面；`webchat_login` 先查詢登入狀態，真的需要人工登入才顯示視窗。
 - 誠實探測：登入與無痕判定回 `true / false / unknown`，絕不猜測。
 - 明確錯誤碼（`logged_out`、`composer_not_found`、`no_response` 等），不靜默失敗。
@@ -592,6 +594,7 @@ WebChatMCP.js はローカルの MCP（Model Context Protocol）サーバーで�
 - 回答テキストは各サービスの応答バブルから直接取得して返却。
 - `webchat_models` でアカウントで使えるモデルと**思考の深さ**（ChatGPT のスライダー、Claude の努力レベル、Gemini の拡張思考）を一覧化；`webchat_ask` でプロンプトごとにモデル（`model`）と、続けて思考の深さ（`thinking`）を指定可能（ラベルは `webchat_models` のもの）。
 - `webchat_ask` でローカルファイル（`files`：このマシンのパスのリスト）を添付でき、プロンプト送信前にサービスの実際のアップロード画面からアップロードします。現在は Gemini、Grok、ChatGPT に対応（いずれも＋／アタッチメニューからアップロード；Gemini の画像／動画は別の画像入力も使う）。
+- 回答が生成した画像（現状 Gemini）はサービスの実際のダウンロードボタン経由でローカルのダウンロードディレクトリ（`~/.webchatmcp/downloads`、`WEBCHATMCP_DOWNLOAD_DIR` で変更可）に保存され、パスが回答後に追記されます。
 - `webchat_logout` は画面を出さずにログアウト；`webchat_login` はまずログイン状態を確認し、手動ログインが必要なときだけウィンドウを表示。
 - 正直な状態判定：ログイン／シークレットの検出は `true / false / unknown`、推測しません。
 - 明確なエラーコード（`logged_out`、`composer_not_found`、`no_response` など）。

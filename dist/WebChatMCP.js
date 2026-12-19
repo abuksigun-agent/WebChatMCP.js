@@ -10,7 +10,7 @@
  * 工具（皆可用 provider 參數選擇 chatgpt｜claude｜grok｜gemini，預設 chatgpt）：
  * - webchat_login  ：先查詢是否已登入；未登入才顯示瀏覽器讓使用者人工登入（登入狀態持久化）。
  * - webchat_logout ：清除該服務的登入 cookie（不需畫面）。
- * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用；可用 files 附上本機檔案（目前限 Gemini、Grok 與 ChatGPT）。
+ * - webchat_ask    ：把提示文字送進無痕（臨時）聊天視窗，回傳回覆文字；ChatGPT、Gemini 未登入也能用；可用 files 附上本機檔案（目前限 Gemini、Grok 與 ChatGPT）；回覆生成的圖片自動存到本機下載目錄並回傳路徑。
  * - webchat_models ：列出帳號可用的模型與思考深度（即時擷取選單）。
  * - webchat_status ：回報瀏覽器、登入與 HTTP 連線狀態。
  * - webchat_close  ：關閉內建瀏覽器。
@@ -196,6 +196,8 @@ function buildServer() {
             "Optionally attach local files via `files` (paths on this machine): they are uploaded through the service's real upload flow " +
             "before the prompt is sent (currently supported on gemini, grok and chatgpt: all via their +/attach-button upload menu; " +
             "gemini also has a separate image input for images/videos; a missing path fails with upload_failed). " +
+            "Images the answer generates (currently gemini) are downloaded through the service's real download button into a local " +
+            "downloads directory (~/.webchatmcp/downloads, override with WEBCHATMCP_DOWNLOAD_DIR); their paths are appended to the result. " +
             "Prompts are typed exactly as given, including multi-line text. " +
             "Prefer this over plain web search for advice/recommendation questions (upgrade or purchase decisions, product " +
             "comparisons), current price/market research, and second opinions; batch related questions into ONE prompt per provider.",
@@ -227,9 +229,10 @@ function buildServer() {
     }, async ({ provider, prompt, model, thinking, files, timeout_seconds }, extra) => {
         try {
             const timeoutMs = (timeout_seconds ?? TIMEOUTS.answerMs / 1000) * 1000;
-            const { answer, prefix, notes } = await runAsk(provider, prompt, { timeoutMs, model, thinking, files, signal: extra.signal });
+            const { answer, prefix, notes, files: savedFiles } = await runAsk(provider, prompt, { timeoutMs, model, thinking, files, signal: extra.signal });
             const suffix = notes.length > 0 ? `\n\n[${APP.program}] ${notes.join("；")}` : "";
-            return { content: [{ type: "text", text: prefix + answer + suffix }] };
+            const saved = savedFiles.length > 0 ? `\n\n[已存到本機的下載目錄]\n${savedFiles.map((f) => `- ${f}`).join("\n")}` : "";
+            return { content: [{ type: "text", text: prefix + answer + suffix + saved }] };
         }
         catch (err) {
             if (!extra.signal.aborted && !(err instanceof Error && err.name === "AbortError")) {
