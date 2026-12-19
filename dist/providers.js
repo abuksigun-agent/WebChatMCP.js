@@ -84,16 +84,16 @@ async function pollUntil(page, read, ready, timeoutMs, settleMs = 0) {
 /** 開啟模型選單（找不到開關即回報 UI 變動徵兆）；回傳選單項目的取得函式。 */
 export async function openModelMenu(page, provider) {
     const config = PROVIDERS[provider];
-    const switcher = await page
-        .locator(config.selectors.modelSwitcher)
-        .first()
-        .elementHandle({ timeout: TIMEOUTS.modelSwitcherMs })
-        .catch(() => null);
-    if (!switcher) {
+    const switcher = page.locator(config.selectors.modelSwitcher).first();
+    await switcher.waitFor({ state: "attached", timeout: TIMEOUTS.modelSwitcherMs }).catch(() => { });
+    if ((await switcher.count().catch(() => 0)) === 0) {
         throw new MenuError(`找不到 ${config.label} 的模型選單按鈕（model switcher；UI 變動徵兆）。`);
     }
-    if (await switcher.getAttribute("aria-expanded") !== "true")
-        await switcher.click();
+    // 用 locator 點擊（每次重試都重新定位節點）：頁首按鈕可能被 React 重渲染整個換掉，
+    // elementHandle 的點擊會節點分離而失敗（ChatGPT 實測）。
+    if ((await switcher.getAttribute("aria-expanded").catch(() => null)) !== "true") {
+        await switcher.click({ timeout: 5_000 }).catch(() => { });
+    }
     // 選單項目是逐步繪製的：等選單文字出現且維持不變才算就緒，避免漏掉後面的項目。
     const readMenuText = () => page.locator(config.menu === "gemini" ? GEMINI_MENU : '[role="menu"]')
         .evaluateAll((menus) => menus.map((menu) => menu.innerText).join("\n")).catch(() => "");
@@ -101,7 +101,7 @@ export async function openModelMenu(page, provider) {
     if (menuText === "") {
         // aria-expanded 可能過期（標記為開、畫面卻沒渲染）：文字為空代表選單沒開，再點一次強制開啟；
         // 若選單其實開著，文字不會是空的，這次點擊不會誤關。
-        await switcher.click().catch(() => { });
+        await switcher.click({ timeout: 5_000 }).catch(() => { });
         menuText = await pollUntil(page, readMenuText, (text) => text !== "", 4_000, TIMEOUTS.menuSettleMs);
     }
     return () => adapterOf(provider).modelItems(page, PROVIDERS[provider]);
