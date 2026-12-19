@@ -800,14 +800,33 @@ export class WebChatSession {
         throwIfAborted(signal);
       }
 
+      // 對話框可能在頁面載入後才出現（ChatGPT 的 temporary-chat 確認框、預載頁等）：
+      // 點輸入框前再掃一次；若點擊仍被攔截，再掃一次並重試。
+      await this.dismissOverlays(page, provider, signal);
+
       const composer = this.composer(page, provider);
       if (!(await abortable(composer.isVisible().catch(() => false), signal))) {
         throw new WebChatError(`找不到 ${config.label} 輸入框。`, "composer_not_found");
       }
       throwIfAborted(signal);
-      await composer.click();
+      const clickedComposer = await composer
+        .click({ timeout: 5_000 })
+        .then(() => true, () => false);
+      if (!clickedComposer) {
+        throwIfAborted(signal);
+        await this.dismissOverlays(page, provider, signal);
+        await composer.click({ timeout: 10_000 });
+      }
       throwIfAborted(signal);
       await page.keyboard.insertText(prompt);
+      // 對話框可能在輸入期間跳出並搶走焦點（提示字會落空）：確認輸入框真的收到字，
+      // 沒有就清一次對話框、重新聚焦再輸入一次。
+      if (!(await composer.textContent().catch(() => ""))?.trim()) {
+        throwIfAborted(signal);
+        await this.dismissOverlays(page, provider, signal);
+        await composer.click({ timeout: 5_000 }).catch(() => {});
+        await page.keyboard.insertText(prompt);
+      }
       const sendButton = page.locator(config.selectors.sendButton).filter({ visible: true }).first();
       await abortable(sendButton.waitFor({ state: "visible", timeout: TIMEOUTS.sendButtonMs }).catch(() => {}), signal);
 
@@ -818,9 +837,15 @@ export class WebChatSession {
       throwIfAborted(signal);
       // Playwright 若在派送點擊後才失敗，取消時也要盡力停止可能已送出的生成。
       sent = sendVisible;
-      const clicked = sendVisible
+      let clicked = sendVisible
         ? await sendButton.click({ timeout: 5_000 }).then(() => true, () => false)
         : false;
+      if (!clicked) {
+        // 送出鈕可能剛被晚彈出的對話框擋住：清一次再試，仍不行才用 Enter 保底。
+        throwIfAborted(signal);
+        await this.dismissOverlays(page, provider, signal);
+        clicked = await sendButton.click({ timeout: 5_000 }).then(() => true, () => false);
+      }
       if (!clicked) {
         throwIfAborted(signal);
         sent = true;

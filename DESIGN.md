@@ -52,7 +52,7 @@
 | `PROVIDERS.chatgpt.selectors.modelSwitcher` | `button[data-testid="model-switcher-dropdown-button"], button[aria-label*="模型"], button[aria-label*="model" i]` |
 | `PROVIDERS.chatgpt.selectors.privateEnter` | （無） |
 | `PROVIDERS.chatgpt.selectors.privateActive` | `button[aria-label*="關閉暫存對話"], button[aria-label*="关闭临时"], button[aria-label*="Turn off temporary" i], button[aria-label*="一時チャットをオフ"], button:text-is("Save chat"), button[aria-label="Save chat"]` |
-| `PROVIDERS.chatgpt.selectors.dismiss` | （無） |
+| `PROVIDERS.chatgpt.selectors.dismiss` | `div[role="dialog"]:has(h2:text-is("Temporary chat")) button:has-text("Continue")` |
 | `PROVIDERS.chatgpt.selectors.blocking` | （無） |
 | `PROVIDERS.chatgpt.selectors.menuItems` | （無） |
 | `PROVIDERS.chatgpt.privateIndicators` | `Temporary chat`、`臨時聊天`、`临时聊天`、`一時的なチャット` |

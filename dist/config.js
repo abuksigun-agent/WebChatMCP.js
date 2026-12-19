@@ -71,7 +71,10 @@ export const PROVIDERS = {
              * 對話進行中改為「Save chat」按鈕（僅臨時聊天才有）。
              */
             privateActive: 'button[aria-label*="關閉暫存對話"], button[aria-label*="关闭临时"], button[aria-label*="Turn off temporary" i], button[aria-label*="一時チャットをオフ"], button:text-is("Save chat"), button[aria-label="Save chat"]',
-            dismiss: [],
+            /** 實測（2026-12）：登入後開臨時聊天頁可能跳出「Temporary chat」確認框（radix dialog，
+             *  Close／Continue 兩顆鈕），會擋住輸入框；點 Continue 即保持臨時聊天並收起對話框。
+             *  對話框可能在頁面載入後才出現（含預載頁），ask 在點輸入框前會再掃一次。 */
+            dismiss: ['div[role="dialog"]:has(h2:text-is("Temporary chat")) button:has-text("Continue")'],
             blocking: null,
             menuItems: null,
         },

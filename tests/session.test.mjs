@@ -769,6 +769,23 @@ try {
     }
   });
 
+  await test("ChatGPT 臨時聊天確認框擋住輸入框：點 Continue 收起後仍能送出", async () => {
+    html = `<title>ChatGPT</title>
+      <div id="prompt-textarea" contenteditable="true" role="textbox"></div>
+      <div id="dlg" role="dialog" style="position:fixed;inset:0;background:rgba(0,0,0,0.35)">
+        <h2 class="heading-dialog">Temporary chat</h2>
+        <button onclick="document.getElementById('dlg').remove()">Continue</button>
+      </div>
+      <button data-testid="send-button" onclick="
+        const message = document.createElement('li');
+        message.setAttribute('data-message-role', 'assistant');
+        message.innerHTML = '<div data-assistant-markdown><p>Dialog handled</p></div>';
+        document.body.append(message);
+      ">Send</button>`;
+    const result = await session.ask("chatgpt", "hi", { timeoutMs: 15000 });
+    assert.equal(result.answer, "Dialog handled");
+  });
+
   await test("未實作上傳的服務（ChatGPT）帶 files 回 upload_unsupported", async () => {
     html = `<title>ChatGPT</title>${alternateComposer}`;
     await assert.rejects(
