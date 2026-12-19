@@ -1225,7 +1225,20 @@ export class WebChatSession {
   async listModels(provider: ProviderId): Promise<MenuContents> {
     const page = await this.openForUse(provider, TIMEOUTS.navigationMs);
     try {
-      return await readMenu(page, provider);
+      let contents: MenuContents;
+      try {
+        contents = await readMenu(page, provider);
+      } catch (err) {
+        if (!(err instanceof MenuError)) throw err;
+        contents = { models: [], thinking: [] };
+      }
+      if (contents.models.length === 0) {
+        // ChatGPT 的 model 按鈕載入後只閃約 1–2 秒（之後換成 Think 膠囊）：漏掉整個窗口時
+        // 讀回空清單或 MenuError，重載頁面重試一次；再失敗就照原樣回報。
+        await this.goto(page, PROVIDERS[provider].askUrl, TIMEOUTS.navigationMs);
+        contents = await readMenu(page, provider);
+      }
+      return contents;
     } catch (err) {
       if (err instanceof MenuError) throw new WebChatError(err.message, "browser_error");
       throw err;

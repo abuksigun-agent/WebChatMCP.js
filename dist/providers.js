@@ -89,6 +89,10 @@ export async function openModelMenu(page, provider) {
     if ((await switcher.count().catch(() => 0)) === 0) {
         throw new MenuError(`找不到 ${config.label} 的模型選單按鈕（model switcher；UI 變動徵兆）。`);
     }
+    if (config.selectors.modelSwitcherTextReady) {
+        // 骨架期：aria 在、文字還沒出現，點了不開選單（ChatGPT 約一秒後才換成有文字的真按鈕）。
+        await pollUntil(page, () => switcher.evaluate((el) => (el.textContent || "").trim()).catch(() => ""), (text) => text !== "", Math.min(TIMEOUTS.modelSwitcherMs, 4_000));
+    }
     // 用 locator 點擊（每次重試都重新定位節點）：頁首按鈕可能被 React 重渲染整個換掉，
     // elementHandle 的點擊會節點分離而失敗（ChatGPT 實測）。
     if ((await switcher.getAttribute("aria-expanded").catch(() => null)) !== "true") {

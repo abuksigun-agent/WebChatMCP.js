@@ -88,6 +88,11 @@ export interface ProviderConfig {
     /** 模型選單項目的自訂選擇器；null 用 menu 型別的預設（radio＝menuitemradio） */
     menuItems: string | null;
     /**
+     * 選單按鈕會先渲染成空文字骨架、點了不開選單（約一秒後才換成有文字的真按鈕，ChatGPT 實測）；
+     * true 時等按鈕出現文字再點，避免把點擊浪費在骨架上。
+     */
+    modelSwitcherTextReady?: boolean;
+    /**
      * 檔案上傳（webchat_ask 的 files 參數）；未實作的服務沒有此欄位（帶 files 會回 upload_unsupported）。
      * trigger＝輸入框附近的「＋」按鈕（點開上傳選單）；menuItem＝選單內的「Upload files」項
      * （限定 overlay 容器內的實例，同一選擇器在頁面其他處可能有隱藏副本）；attached＝上傳完成後
@@ -144,6 +149,9 @@ export const PROVIDERS: Record<string, ProviderConfig> = {
       loginButton:
         'button[data-testid="login-button"], a[href*="/auth/login"], button:text-is("登入"), button:text-is("Log in"), button:text-is("ログイン")',
       modelSwitcher: `button[data-testid="model-switcher-dropdown-button"], ${MODEL_BUTTON_BY_LABEL}`,
+      /** 實測（2026-12）：model 按鈕載入後只閃約 1–2 秒（先空文字骨架、再「Auto」），之後換成 Think 膠囊；
+       *  開選單前等文字出現，漏掉整個窗口時 listModels 會重載頁面重試一次 */
+      modelSwitcherTextReady: true,
       privateEnter: null,
       /**
        * 臨時聊天啟用中的頁首按鈕：新對話頁為「關閉暫存對話」（未啟用時為「開啟…」，故只比對「關閉」語意），

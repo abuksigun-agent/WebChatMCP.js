@@ -511,6 +511,45 @@ try {
     assert.deepEqual(log, []);
   });
 
+  await test("ChatGPT 選單按鈕骨架期：等文字出現才點，讀得到模型（不會空手而回）", async () => {
+    html = `<title>ChatGPT</title>${alternateComposer}
+      <button aria-label="Select ChatGPT model" id="sw" onclick="
+        if ((this.textContent || '').trim()) {
+          const m = document.createElement('div');
+          m.setAttribute('role', 'menu');
+          m.innerHTML = '<div role=&quot;menuitemradio&quot; aria-checked=&quot;true&quot;>Auto</div><div role=&quot;menuitemradio&quot; aria-checked=&quot;false&quot;>6</div>';
+          document.body.append(m);
+        }
+      "></button>
+      <script>setTimeout(() => { document.getElementById('sw').textContent = 'Auto'; }, 1200);</script>`;
+    const contents = await session.listModels("chatgpt");
+    assert.deepEqual(contents.models.map((m) => m.label), ["Auto", "6"]);
+  });
+
+  await test("ChatGPT 漏掉選單按鈕的顯示窗口：重載頁面重試一次仍讀得到模型", async () => {
+    let hits = 0;
+    const handler = (route) => {
+      hits += 1;
+      const body =
+        hits === 1
+          ? `<title>ChatGPT</title>${alternateComposer}`
+          : `<title>ChatGPT</title>${alternateComposer}
+              <button aria-label="Select ChatGPT model" onclick="document.getElementById('mm').hidden = false">Auto</button>
+              <div id="mm" role="menu" hidden>
+                <div role="menuitemradio" aria-checked="true">Auto</div>
+              </div>`;
+      return route.fulfill({ contentType: "text/html; charset=utf-8", body });
+    };
+    await context.route(PROVIDERS.chatgpt.askUrl, handler);
+    try {
+      const contents = await session.listModels("chatgpt");
+      assert.deepEqual(contents.models.map((m) => m.label), ["Auto"]);
+      assert.equal(hits, 2, "第一次載入沒有按鈕，應該重載一次再讀");
+    } finally {
+      await context.unroute(PROVIDERS.chatgpt.askUrl, handler);
+    }
+  });
+
   await test("預先載入連模型一起設好：同模型的下一題不再切換也不再導航；沒指定模型的下一題不沿用", async () => {
     html = modelPage();
     let navigations = 0;
